@@ -7,17 +7,17 @@ Este archivo lo leen todos los agentes del equipo (Claude Code, Opencode/Codex, 
 ## Comandos
 
 ```bash
-npm install                      # instalar dependencias
-npm run start:dev                # levantar la API en modo desarrollo
-npm run test                     # tests unitarios (Jest)
-npm run test:e2e                 # tests de endpoints (Jest + supertest)
-npm run lint                     # ESLint
-npm run build                    # compilar
-npx prisma migrate dev --name <nombre>   # crear y aplicar una migración
-npx prisma generate              # regenerar el cliente de Prisma
+pnpm install                             # instalar dependencias
+pnpm start:dev                           # levantar la API en modo desarrollo
+pnpm test                                # tests unitarios (Jest)
+pnpm test:e2e                            # tests de endpoints (Jest + supertest)
+pnpm lint                                # ESLint
+pnpm build                               # compilar
+pnpm prisma migrate dev --name <nombre>  # crear y aplicar una migración
+pnpm prisma generate                     # regenerar el cliente de Prisma
 ```
 
-Antes de decir que una task está terminada: `npm run lint`, `npm run test` y `npm run test:e2e` deben pasar.
+Antes de decir que una task está terminada: `pnpm lint`, `pnpm test` y `pnpm test:e2e` deben pasar.
 
 ## Flujo de trabajo (mini-ODD)
 
@@ -33,7 +33,7 @@ Antes de decir que una task está terminada: `npm run lint`, `npm run test` y `n
 - **Nunca cambies, borres ni saltes (`.skip`) un test solo para que pase.** Si crees que un test está mal, dilo y espera.
 - Los valores esperados de los tests salen de la spec, no de lo que devuelve el código.
 - Si encuentras un error en código existente, no lo compenses en otra parte: escribe un test que lo demuestre y corrígelo en su origen.
-- No agregues dependencias nuevas sin preguntar.
+- No agregues dependencias nuevas sin preguntar. El gestor de paquetes es **pnpm**: no uses npm ni yarn, y no generes `package-lock.json` ni `yarn.lock` (solo `pnpm-lock.yaml`).
 - No edites migraciones que ya fueron aplicadas; crea una nueva.
 - Los mensajes de error deben ser exactamente los que indica la spec.
 - No hagas commit, push ni merge sin que te lo pidan.
@@ -59,7 +59,9 @@ El detalle y los mensajes exactos están en cada spec de `odd/tasks/`. Resumen:
 
 ## Convenciones de código
 
-- Un módulo de NestJS por dominio (`auth`, `users`, `departments`, `balances`, `requests`, `notifications`). Controladores delgados: la lógica va en los servicios.
+- Estructura según `docs/ARQUITECTURA-BACKEND.md`: un módulo por dominio en `src/modules/` (`auth`, `users`, `departments`, `balances`, `requests`, `notifications`); lo transversal (guards, decoradores, filtros, pipes) en `src/common/`.
+- Capas: controller (entrada y DTOs) → service (reglas de negocio) → repository (consultas). Solo los repositorios usan `PrismaService`, y nunca se exportan fuera de su módulo.
+- Un módulo usa a otro solo a través de su servicio exportado; nunca toca sus tablas directamente.
 - Código (variables, clases, rutas) en inglés; mensajes al usuario en español.
 - Toda entrada se valida con DTOs y `class-validator`; nunca confíes en el body sin validar.
 - La autorización por rol se hace con guards en el backend, no en el frontend.

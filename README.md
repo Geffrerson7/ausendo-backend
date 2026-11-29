@@ -5,7 +5,7 @@ El empleado solicita, el jefe de área aprueba o rechaza y el sistema valida las
 
 Proyecto final del Programa de formación en IA para desarrolladores de MyApps.
 
-> Repositorio del frontend: `<URL del repo del frontend>`
+> Repositorio del frontend: `https://github.com/Geffrerson7/ausendo-frontend`
 > API desplegada: `<URL de Vercel>`
 
 ## Stack
@@ -20,19 +20,20 @@ Proyecto final del Programa de formación en IA para desarrolladores de MyApps.
 ## Requisitos
 
 - Node.js 20 o superior
-- npm
+- pnpm (se activa con `corepack enable`, incluido en Node.js)
 - Una base de datos PostgreSQL (Neon o local) para desarrollo y otra para tests
 
 ## Instalación
 
 ```bash
-git clone <URL de este repositorio>
-cd ausendo-api
-npm install
+git clone https://github.com/Geffrerson7/ausendo-backend
+cd ausendo-backend
+pnpm install
 cp .env.example .env          # completa los valores
 cp .env.example .env.test     # usa una base de datos distinta para tests
-npx prisma migrate dev
-npm run start:dev
+pnpm prisma migrate dev
+pnpm prisma db seed           # opcional: datos de ejemplo
+pnpm start:dev
 ```
 
 La API queda disponible en `http://localhost:3000`.
@@ -53,13 +54,44 @@ Nunca subas `.env` ni `.env.test` al repositorio. En producción, las variables 
 
 | Comando | Para qué sirve |
 |---|---|
-| `npm run start:dev` | Levantar la API en modo desarrollo |
-| `npm run test` | Tests unitarios |
-| `npm run test:e2e` | Tests de endpoints |
-| `npm run lint` | Revisar el estilo del código |
-| `npm run build` | Compilar para producción |
-| `npx prisma migrate dev --name <nombre>` | Crear y aplicar una migración |
-| `npx prisma studio` | Ver los datos en el navegador |
+| `pnpm start:dev` | Levantar la API en modo desarrollo |
+| `pnpm test` | Tests unitarios |
+| `pnpm test:e2e` | Tests de endpoints |
+| `pnpm lint` | Revisar el estilo del código |
+| `pnpm build` | Compilar para producción |
+| `pnpm prisma migrate dev --name <nombre>` | Crear y aplicar una migración |
+| `pnpm prisma db seed` | Cargar datos de ejemplo (roles, áreas, usuarios de prueba) |
+| `pnpm prisma studio` | Ver los datos en el navegador |
+
+## Arquitectura
+
+**Monolito modular en NestJS**: una sola aplicación dividida en módulos por dominio, con tres capas dentro de cada módulo.
+
+```
+Controller  →  Service  →  Repository  →  PrismaService  →  PostgreSQL
+(entrada y     (reglas de   (consultas      (conexión)
+ validación)    negocio)     a la base)
+```
+
+```
+src/
+├── main.ts
+├── app.module.ts
+├── modules/          # auth, users, departments, balances, requests, notifications
+│   └── <módulo>/     # module, controller, service, dto/, entities/, repositories/
+├── common/           # guards, decoradores, filtros, pipes e interceptores compartidos
+├── config/           # configuración por entorno
+└── database/         # PrismaService
+prisma/               # schema.prisma, migraciones y seed
+test/                 # tests de endpoints (e2e)
+```
+
+Reglas principales:
+- Un módulo usa a otro solo a través de su servicio exportado; nunca toca sus tablas.
+- Las reglas de negocio van en los servicios; solo los repositorios usan Prisma.
+- Aprobar una solicitud y descontar el saldo ocurre en una sola transacción.
+
+El sustento completo (por qué esta arquitectura, alternativas descartadas y cómo puede evolucionar) está en [`docs/ARQUITECTURA-BACKEND.md`](./docs/ARQUITECTURA-BACKEND.md).
 
 ## Roles
 
@@ -119,7 +151,7 @@ odd/tasks/
 └── log/     # qué se hizo y cómo se verificó en cada task
 ```
 
-Las reglas que siguen los agentes de IA están en [`AGENTS.md`](./AGENTS.md).
+Las reglas que siguen los agentes de IA están en [`AGENTS.md`](./AGENTS.md), y las decisiones de arquitectura en [`docs/`](./docs/).
 
 ### TDD
 
