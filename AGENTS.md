@@ -2,6 +2,7 @@
 
 API REST de Ausendo: solicitudes de vacaciones y permisos con aprobación.
 Stack: NestJS + TypeScript + PostgreSQL (Neon) + Prisma. Despliegue en Vercel.
+Arquitectura: monolito modular; el módulo `requests` es hexagonal y los demás usan tres capas (ver `docs/ARQUITECTURA-BACKEND.md`).
 Este archivo lo leen todos los agentes del equipo (Claude Code, Opencode/Codex, Antigravity). Es la única fuente de reglas.
 
 ## Comandos
@@ -22,7 +23,7 @@ Antes de decir que una task está terminada: `pnpm lint`, `pnpm test` y `pnpm te
 ## Flujo de trabajo (mini-ODD)
 
 1. Lee la spec de la task en `odd/tasks/`. Si no existe o es ambigua, detente y pregunta; no inventes requisitos.
-2. Propón un plan antes de editar: qué tests escribirás (uno por cada criterio de aceptación y sus casos límite) y qué archivos tocarás.
+2. Propón un plan antes de editar: qué tests escribirás (uno por cada criterio de aceptación y sus casos límite) y qué archivos tocarás. Si la task es del módulo `requests`, indica en qué capa va cada cambio (`domain`, `application`, `ports` o `infrastructure`).
 3. **RED:** escribe solo los tests y comprueba que fallan. No toques el código de producción en este paso.
 4. **GREEN:** implementa lo mínimo para que pasen. No modifiques los tests.
 5. Refactoriza solo con los tests en verde.
@@ -36,22 +37,23 @@ Antes de decir que una task está terminada: `pnpm lint`, `pnpm test` y `pnpm te
 - No agregues dependencias nuevas sin preguntar. El gestor de paquetes es **pnpm**: no uses npm ni yarn, y no generes `package-lock.json` ni `yarn.lock` (solo `pnpm-lock.yaml`).
 - No edites migraciones que ya fueron aplicadas; crea una nueva.
 - Los mensajes de error deben ser exactamente los que indica la spec.
+- No cambies el estilo de arquitectura de un módulo (capas ↔ hexagonal) sin que te lo pidan.
 - No hagas commit, push ni merge sin que te lo pidan.
 
 ## Reglas de negocio
 
 El detalle y los mensajes exactos están en cada spec de `odd/tasks/`. Resumen:
 
-| Regla | Descripción | Respuesta si se incumple |
-|---|---|---|
-| RN-01 | No se pueden pedir más días de los disponibles en el saldo. | 422 |
-| RN-02 | La fecha de inicio no puede estar en el pasado ni ser posterior a la de fin. | 422 |
-| RN-03 | No se permiten solicitudes que se crucen con otra propia aprobada o pendiente. | 422 |
-| RN-04 | Solo el jefe del área del solicitante aprueba o rechaza, nunca su propia solicitud. | 403 |
-| RN-05 | Al aprobar se descuentan los días del saldo; al rechazar o cancelar, no. | — |
-| RN-06 | Solo se cancela una solicitud en estado PENDIENTE. | 422 |
-| RN-07 | Las vacaciones se cuentan en días calendario (incluyen fines de semana y feriados). Saldo anual: 30 días. | — |
-| RN-08 | Solo ADMIN crea empleados, asigna jefes y modifica saldos. | 403 |
+| Regla | Descripción | Respuesta si se incumple | Dónde se implementa |
+|---|---|---|---|
+| RN-01 | No se pueden pedir más días de los disponibles en el saldo. | 422 | `requests/domain` |
+| RN-02 | La fecha de inicio no puede estar en el pasado ni ser posterior a la de fin. | 422 | `requests/domain` (la fecha de hoy llega por `ClockPort`) |
+| RN-03 | No se permiten solicitudes que se crucen con otra propia aprobada o pendiente. | 422 | `requests/domain` (las solicitudes existentes llegan por `RequestRepositoryPort`) |
+| RN-04 | Solo el jefe del área del solicitante aprueba o rechaza, nunca su propia solicitud. | 403 | `requests/domain` (el jefe del área llega por `OrganizationPort`) |
+| RN-05 | Al aprobar se descuentan los días del saldo; al rechazar o cancelar, no. | — | `requests/application` + `BalancePort` → `BalancesService` |
+| RN-06 | Solo se cancela una solicitud en estado PENDIENTE. | 422 | `requests/domain` (entidad `LeaveRequest`) |
+| RN-07 | Las vacaciones se cuentan en días calendario (incluyen fines de semana y feriados). Saldo anual: 30 días. | — | Conteo en `requests/domain`; saldo anual en `balances` |
+| RN-08 | Solo ADMIN crea empleados, asigna jefes y modifica saldos. | 403 | Guards por rol + `balances` |
 
 - Roles: `EMPLEADO`, `JEFE`, `ADMIN`. Estados de solicitud: `PENDIENTE`, `APROBADA`, `RECHAZADA`, `CANCELADA` (los tres últimos son finales).
 - Días de una solicitud = `fechaFin - fechaInicio + 1`, como entero.
@@ -59,20 +61,42 @@ El detalle y los mensajes exactos están en cada spec de `odd/tasks/`. Resumen:
 
 ## Convenciones de código
 
+### Generales
+
 - Estructura según `docs/ARQUITECTURA-BACKEND.md`: un módulo por dominio en `src/modules/` (`auth`, `users`, `departments`, `balances`, `requests`, `notifications`); lo transversal (guards, decoradores, filtros, pipes) en `src/common/`.
-- Capas: controller (entrada y DTOs) → service (reglas de negocio) → repository (consultas). Solo los repositorios usan `PrismaService`, y nunca se exportan fuera de su módulo.
-- Un módulo usa a otro solo a través de su servicio exportado; nunca toca sus tablas directamente.
+- Un módulo usa a otro solo a través de su servicio exportado; nunca toca sus tablas directamente. Los repositorios nunca se exportan.
+- No se permiten dependencias circulares entre módulos. Ningún módulo depende de `requests`.
 - Código (variables, clases, rutas) en inglés; mensajes al usuario en español.
 - Toda entrada se valida con DTOs y `class-validator`; nunca confíes en el body sin validar.
 - La autorización por rol se hace con guards en el backend, no en el frontend.
 - Fechas de vacaciones como fecha sin hora (`YYYY-MM-DD`). No uses `new Date()` con hora para comparar días: evita errores por zona horaria (Lima, UTC-5).
-- Aprobar una solicitud (cambiar estado + descontar saldo) va en una **transacción** de Prisma.
-- Errores con las excepciones de NestJS (`UnprocessableEntityException`, `ForbiddenException`, etc.), con el formato estándar `{ statusCode, message, error }`.
+- Errores HTTP con el formato estándar `{ statusCode, message, error }`.
+
+### Módulos por capas (`auth`, `users`, `departments`, `balances`, `notifications`)
+
+- Capas: controller (entrada y DTOs) → service (reglas de negocio) → repository (consultas). Solo los repositorios usan `PrismaService`.
+- Errores con las excepciones de NestJS (`UnprocessableEntityException`, `ForbiddenException`, etc.).
+- `BalancesService.discount(userId, days, tx)` recibe el cliente de transacción de Prisma para participar en la aprobación.
+
+### Módulo `requests` (hexagonal)
+
+- **`domain/`**: entidad `LeaveRequest` (estado y transiciones), reglas como funciones puras y errores de dominio. **Prohibido importar `@nestjs/*`, `@prisma/client` o cualquier otro módulo.** Nada de decoradores ni inyección de dependencias aquí.
+- **`application/`**: un caso de uso por acción (`CreateRequestUseCase`, `ApproveRequestUseCase`, `RejectRequestUseCase`, `CancelRequestUseCase`) y consultas de solo lectura en `queries/`. Solo importa de `domain/` y `ports/`. **Prohibido importar `@prisma/client`.** Puede usar `@Injectable()` y `@Inject(TOKEN)` de NestJS para recibir los puertos.
+- **`ports/`**: interfaces (`RequestRepositoryPort`, `BalancePort`, `OrganizationPort`, `NotificationPort`, `TransactionPort`, `ClockPort`), cada una con su token de inyección (por ejemplo `export const BALANCE_PORT = Symbol('BALANCE_PORT')`).
+- **`infrastructure/`**: implementaciones de los puertos. `http/` (controller, DTOs, `DomainExceptionFilter`), `persistence/` (`PrismaRequestRepository` y el mapper entre el modelo de Prisma y la entidad) y `adapters/` (llaman a los servicios exportados de otros módulos). Es la única carpeta de `requests` que usa `PrismaService` o servicios de otros módulos.
+- Los adaptadores se conectan a los puertos en `requests.module.ts` con `{ provide: TOKEN, useClass: Adapter }`.
+- La lógica de negocio nunca va en el controller ni en los adaptadores. Si un adaptador necesita un `if` de negocio, ese `if` pertenece a `domain/`.
+- El dominio lanza **errores de dominio** (`InsufficientBalanceError`, `InvalidDateRangeError`, `OverlappingRequestError`, `NotDepartmentHeadError`, `InvalidStatusTransitionError`, etc.), nunca excepciones HTTP. `DomainExceptionFilter` los traduce a 422 o 403 con el mensaje exacto de la spec.
+- Nunca leas la fecha actual con `new Date()` dentro de `domain/` o `application/`: pídela a `ClockPort`.
+- **Transacción al aprobar:** `ApproveRequestUseCase` ejecuta el cambio de estado y el descuento dentro de `TransactionPort.run(tx => ...)` y pasa `tx` a `RequestRepositoryPort.save(request, tx)` y a `BalancePort.discount(userId, days, tx)`. El caso de uso trata `tx` como un valor opaco; solo los adaptadores conocen su tipo de Prisma.
 
 ## Tests
 
-- Unitarios (servicios): Jest, en `*.spec.ts` junto al archivo.
-- De endpoints: supertest, en `test/*.e2e-spec.ts`, contra la base de datos de pruebas (`DATABASE_URL` de `.env.test`), nunca contra la de producción.
+- Unitarios: Jest, en `*.spec.ts` junto al archivo.
+  - `requests/domain`: tests de funciones puras y de la entidad, **sin mocks ni base de datos**.
+  - `requests/application`: casos de uso con **implementaciones falsas en memoria** de los puertos (por ejemplo `InMemoryRequestRepository`, `FakeClock`). No simules Prisma.
+  - Módulos por capas: servicios con el repositorio simulado.
+- De endpoints: supertest, en `test/*.e2e-spec.ts`, contra la base de datos de pruebas (`DATABASE_URL` de `.env.test`), nunca contra la de producción. Aquí se prueban los guards, el formato de los errores HTTP y la transacción de aprobación (si falla el descuento, la solicitud sigue en `PENDIENTE` y el saldo no cambia).
 - Al menos un test por cada criterio de aceptación, incluidos los casos límite (por ejemplo: saldo exacto, misma fecha de inicio y fin, cruce de un solo día).
 - Nombres en español que describan la regla: `rechaza la solicitud si excede el saldo disponible`.
 
