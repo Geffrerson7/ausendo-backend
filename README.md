@@ -5,7 +5,7 @@ El empleado solicita, el jefe de área aprueba o rechaza y el sistema valida las
 
 Proyecto final del Programa de formación en IA para desarrolladores de MyApps.
 
-> Repositorio del frontend: `<URL del repo del frontend>`
+> Repositorio del frontend: `https://github.com/Geffrerson7/ausendo-frontend`
 > API desplegada: `<URL de Vercel>`
 
 ## Stack
@@ -20,19 +20,20 @@ Proyecto final del Programa de formación en IA para desarrolladores de MyApps.
 ## Requisitos
 
 - Node.js 20 o superior
-- npm
+- pnpm (se activa con `corepack enable`, incluido en Node.js)
 - Una base de datos PostgreSQL (Neon o local) para desarrollo y otra para tests
 
 ## Instalación
 
 ```bash
-git clone <URL de este repositorio>
-cd ausendo-api
-npm install
+git clone https://github.com/Geffrerson7/ausendo-backend
+cd ausendo-backend
+pnpm install
 cp .env.example .env          # completa los valores
 cp .env.example .env.test     # usa una base de datos distinta para tests
-npx prisma migrate dev
-npm run start:dev
+pnpm prisma migrate dev
+pnpm prisma db seed           # opcional: datos de ejemplo
+pnpm start:dev
 ```
 
 La API queda disponible en `http://localhost:3000`.
@@ -53,13 +54,65 @@ Nunca subas `.env` ni `.env.test` al repositorio. En producción, las variables 
 
 | Comando | Para qué sirve |
 |---|---|
-| `npm run start:dev` | Levantar la API en modo desarrollo |
-| `npm run test` | Tests unitarios |
-| `npm run test:e2e` | Tests de endpoints |
-| `npm run lint` | Revisar el estilo del código |
-| `npm run build` | Compilar para producción |
-| `npx prisma migrate dev --name <nombre>` | Crear y aplicar una migración |
-| `npx prisma studio` | Ver los datos en el navegador |
+| `pnpm start:dev` | Levantar la API en modo desarrollo |
+| `pnpm test` | Tests unitarios |
+| `pnpm test:e2e` | Tests de endpoints |
+| `pnpm lint` | Revisar el estilo del código |
+| `pnpm build` | Compilar para producción |
+| `pnpm prisma migrate dev --name <nombre>` | Crear y aplicar una migración |
+| `pnpm prisma db seed` | Cargar datos de ejemplo (roles, áreas, usuarios de prueba) |
+| `pnpm prisma studio` | Ver los datos en el navegador |
+
+## Arquitectura
+
+**Monolito modular en NestJS**: una sola aplicación dividida en módulos por dominio. Cada módulo usa la arquitectura que su complejidad justifica:
+
+- **`requests` (solicitudes): arquitectura hexagonal.** Concentra las reglas RN-01 a RN-06 y los estados, así que el dominio se aísla de NestJS y de Prisma.
+- **Resto de módulos: tres capas.** Son principalmente CRUD.
+
+```
+Módulos por capas (auth, users, departments, balances, notifications):
+
+Controller  →  Service  →  Repository  →  PrismaService  →  PostgreSQL
+(entrada y     (reglas de   (consultas      (conexión)
+ validación)    negocio)     a la base)
+
+Módulo requests (puertos y adaptadores):
+
+infrastructure/http  →  application  →  domain
+(controller, DTOs)      (casos de uso)   (entidad, estados y reglas puras)
+                             │
+                             ▼
+                          ports/  ←  infrastructure/ (Prisma, BalancesService, reloj…)
+```
+
+```
+src/
+├── main.ts
+├── app.module.ts
+├── modules/
+│   ├── auth/ users/ departments/ balances/ notifications/
+│   │   └── module, controller, service, dto/, entities/, repositories/
+│   └── requests/
+│       ├── domain/           # entidad, estados, reglas y errores (TypeScript puro)
+│       ├── application/      # casos de uso: crear, aprobar, rechazar, cancelar y consultas
+│       ├── ports/            # interfaces: repositorio, saldo, organización, notificaciones, transacción, reloj
+│       └── infrastructure/   # http/ (controller, DTOs, filtro de errores), persistence/ (Prisma), adapters/
+├── common/           # guards, decoradores, filtros, pipes e interceptores compartidos
+├── config/           # configuración por entorno
+└── database/         # PrismaService
+prisma/               # schema.prisma, migraciones y seed
+test/                 # tests de endpoints (e2e)
+```
+
+Reglas principales:
+- Un módulo usa a otro solo a través de su servicio exportado; nunca toca sus tablas.
+- En los módulos por capas, las reglas van en los servicios; en `requests`, van en `domain/`.
+- `requests/domain` y `requests/application` no importan NestJS ni Prisma; todo lo externo entra por un puerto.
+- Solo los repositorios (y en `requests`, solo `infrastructure/`) usan Prisma.
+- Aprobar una solicitud y descontar el saldo ocurre en una sola transacción.
+
+El sustento completo (por qué esta arquitectura, alternativas descartadas y cómo puede evolucionar) está en [`docs/ARQUITECTURA-BACKEND.md`](./docs/ARQUITECTURA-BACKEND.md).
 
 ## Roles
 
@@ -71,16 +124,16 @@ Nunca subas `.env` ni `.env.test` al repositorio. En producción, las variables 
 
 ## Reglas de negocio
 
-| Regla | Descripción |
-|---|---|
-| RN-01 | No se pueden pedir más días de los disponibles en el saldo. |
-| RN-02 | La fecha de inicio no puede estar en el pasado ni ser posterior a la de fin. |
-| RN-03 | No se permiten solicitudes que se crucen con otra propia aprobada o pendiente. |
-| RN-04 | Solo el jefe del área del solicitante aprueba o rechaza, nunca su propia solicitud. |
-| RN-05 | Al aprobar se descuentan los días del saldo; al rechazar o cancelar, no. |
-| RN-06 | Solo se puede cancelar una solicitud en estado pendiente. |
-| RN-07 | Las vacaciones se cuentan en días calendario, incluidos fines de semana y feriados (D. S. 002-2019-TR). Saldo anual: 30 días. |
-| RN-08 | Solo RR. HH. (`ADMIN`) puede crear empleados, asignar jefes y modificar saldos. |
+| Regla | Descripción | Dónde vive |
+|---|---|---|
+| RN-01 | No se pueden pedir más días de los disponibles en el saldo. | `requests/domain` |
+| RN-02 | La fecha de inicio no puede estar en el pasado ni ser posterior a la de fin. | `requests/domain` |
+| RN-03 | No se permiten solicitudes que se crucen con otra propia aprobada o pendiente. | `requests/domain` |
+| RN-04 | Solo el jefe del área del solicitante aprueba o rechaza, nunca su propia solicitud. | `requests/domain` |
+| RN-05 | Al aprobar se descuentan los días del saldo; al rechazar o cancelar, no. | `requests/domain` + `balances` |
+| RN-06 | Solo se puede cancelar una solicitud en estado pendiente. | `requests/domain` |
+| RN-07 | Las vacaciones se cuentan en días calendario, incluidos fines de semana y feriados (D. S. 002-2019-TR). Saldo anual: 30 días. | Conteo de días en `requests/domain`; saldo anual en `balances` |
+| RN-08 | Solo RR. HH. (`ADMIN`) puede crear empleados, asignar jefes y modificar saldos. | Guards por rol + `balances` |
 
 El detalle de cada regla, con sus criterios de aceptación, está en `odd/tasks/`.
 
@@ -119,7 +172,7 @@ odd/tasks/
 └── log/     # qué se hizo y cómo se verificó en cada task
 ```
 
-Las reglas que siguen los agentes de IA están en [`AGENTS.md`](./AGENTS.md).
+Las reglas que siguen los agentes de IA están en [`AGENTS.md`](./AGENTS.md), y las decisiones de arquitectura en [`docs/`](./docs/).
 
 ### TDD
 
@@ -129,6 +182,15 @@ Cada task sigue el ciclo RED → GREEN → refactor, y cada paso queda en su pro
 test(AUS-12): RN-01 saldo insuficiente (RED)
 feat(AUS-12): validar saldo al crear solicitud (GREEN)
 ```
+
+Qué se prueba y cómo:
+
+| Qué | Tipo de test | Cómo |
+|---|---|---|
+| Reglas y estados de `requests/domain` | Unitario | Funciones puras, sin mocks ni base de datos |
+| Casos de uso de `requests/application` | Unitario | Implementaciones falsas en memoria de los puertos |
+| Servicios de los módulos por capas | Unitario | Repositorio simulado |
+| Endpoints, guards y transacciones | e2e | supertest contra la base de datos de pruebas |
 
 ### Jira, ramas y pull requests
 
@@ -150,7 +212,7 @@ La API se despliega en Vercel desde la rama `main`. Las variables de entorno se 
 | Integrante | Rol | Módulo | Agente de IA |
 |---|---|---|---|
 | `<Nombre>` | Full stack | Auth, roles, empleados y saldos (panel de RR. HH.) | Claude Code (Claude Pro) |
-| `<Nombre>` | Full stack | Solicitudes y flujo de aprobación | Opencode / Codex (ChatGPT Plus) |
+| `<Nombre>` | Full stack | Solicitudes y flujo de aprobación (módulo hexagonal) | Opencode / Codex (ChatGPT Plus) |
 | `<Nombre>` | Frontend | Dashboard, calendario y notificaciones | Google Antigravity (Google AI Plus) |
 
 ## Declaración de uso de IA
