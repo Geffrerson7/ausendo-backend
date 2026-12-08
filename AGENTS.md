@@ -49,6 +49,10 @@ Un solo documento para todo el proyecto, con estas secciones en este orden:
 
 Marca una tarea como `[x]` (y anota su commit) solo después de ver sus tests en verde.
 
+### Bitácora de IA (`ai-log.md`, opcional)
+
+Si el integrante la usa, `ai-log.md` (en la raíz) tiene una entrada por HU y otra cada vez que se deshace un cambio del agente. Cada entrada incluye: fecha, integrante y agente, task, prompt clave literal, qué propuso el agente, decisión (aceptado, rechazado o ajustado, y por qué) y cómo se verificó.
+
 ### Test-first
 
 1. **RED:** escribe el test y comprueba que falla por la razón esperada. No toques el código de producción en este paso.

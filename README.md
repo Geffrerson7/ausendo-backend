@@ -227,7 +227,7 @@ La API se despliega en Vercel desde la rama `main`. Las variables de entorno se 
 
 ## Declaración de uso de IA
 
-Usamos agentes de IA para planificar, escribir tests, implementar y revisar código. Todas las reglas que siguen están en `AGENTS.md`, y cada interacción relevante (prompt literal, propuesta, decisión y verificación) está registrada en `ai-log.md`.
+Usamos agentes de IA para planificar, escribir tests, implementar y revisar código. Todas las reglas que siguen están en `AGENTS.md`. Las decisiones y los resultados de cada tarea (RED/GREEN y su commit) están en el Log de `odd/tasks/ausendo.md`. Además, `ai-log.md` (opcional) registra una entrada por HU y otra cada vez que deshicimos un cambio del agente, con: fecha, integrante y agente, task, prompt clave literal, qué propuso el agente, decisión (aceptado, rechazado o ajustado, y por qué) y cómo se verificó.
 
 Ningún cambio se integra sin que una persona lo revise: cada pull request lo aprueba un integrante distinto al autor, después de correr los tests y leer el diff.
 
