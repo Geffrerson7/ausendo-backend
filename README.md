@@ -209,11 +209,10 @@ La API se despliega en Vercel desde la rama `main`. Las variables de entorno se 
 
 ## Equipo
 
-| Integrante | Rol | Módulo | Agente de IA |
-|---|---|---|---|
-| `<Nombre>` | Full stack | Auth, roles, empleados y saldos (panel de RR. HH.) | Claude Code (Claude Pro) |
-| `<Nombre>` | Full stack | Solicitudes y flujo de aprobación (módulo hexagonal) | Opencode / Codex (ChatGPT Plus) |
-| `<Nombre>` | Frontend | Dashboard, calendario y notificaciones | Google Antigravity (Google AI Plus) |
+| Integrante | Rol | Backend | Frontend | Agente de IA |
+|---|---|---|---|---|
+| `<Nombre>` | Full stack 1 | Módulo `requests`: solicitudes, aprobación, cancelación e historial (hexagonal) | Pantallas de solicitudes | Opencode / Codex (ChatGPT Plus) |
+| `<Nombre>` | Full stack 2 | `auth`, `users`, `departments`, `balances` y `notifications` (opcional) | Login, dashboard y panel de RR. HH. | Claude Code (Claude Pro) |
 
 ## Declaración de uso de IA
 
@@ -223,6 +222,5 @@ Ningún cambio se integra sin que una persona lo revise: cada pull request lo ap
 
 | Integrante | Herramienta y modelo | Qué hizo la IA | Qué hicimos nosotros |
 |---|---|---|---|
-| `<Nombre>` | Claude Code – `<modelo>` | `<completar al final>` | `<completar al final>` |
-| `<Nombre>` | Opencode / Codex – `<modelo>` | `<completar al final>` | `<completar al final>` |
-| `<Nombre>` | Google Antigravity – `<modelo>` | `<completar al final>` | `<completar al final>` |
+| `<Nombre>` (Full stack 1) | Opencode / Codex – `<modelo>` | `<completar al final>` | `<completar al final>` |
+| `<Nombre>` (Full stack 2) | Claude Code – `<modelo>` | `<completar al final>` | `<completar al final>` |

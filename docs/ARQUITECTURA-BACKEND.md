@@ -8,7 +8,7 @@ Este documento explica qué arquitectura elegimos para el backend, por qué la e
 |---|---|
 | Producto | Gestión de vacaciones y permisos con aprobación (Ausendo) |
 | Stack definido por el curso | NestJS, TypeScript, PostgreSQL, despliegue en Vercel |
-| Equipo | 3 personas de nivel junior (2 full stack, 1 frontend) |
+| Equipo | 2 personas full stack de nivel junior: Full stack 1 (módulo `requests` y sus pantallas) y Full stack 2 (`auth`, `users`, `departments`, `balances`, `notifications` y sus pantallas) |
 | Plazo | 2 semanas |
 | Exigencias del curso | TDD con commits RED/GREEN, specs con criterios de aceptación, defensa oral **sin IA** |
 | Dominio | 8 reglas de negocio (RN-01 a RN-08), datos muy relacionados y una operación crítica: aprobar y descontar el saldo |
@@ -176,8 +176,8 @@ providers: [
 | `users` | Capas | Empleados y roles | `UsersService` | Full stack 2 |
 | `departments` | Capas | Áreas y jefes | `DepartmentsService` | Full stack 2 |
 | `balances` | Capas | Saldo anual de 30 días (RN-07), modificación solo por ADMIN (RN-08) | `BalancesService` | Full stack 2 |
-| `requests` | Hexagonal | Solicitudes, aprobación, cálculo de días y calendario (RN-01 a RN-06) | Nada: solo expone su API HTTP | Full stack 1 |
-| `notifications` | Capas | Notificaciones dentro de la app | `NotificationsService` | Frontend |
+| `requests` | Hexagonal | Solicitudes, aprobación, cancelación, historial, cálculo de días y calendario (RN-01 a RN-06) | Nada: solo expone su API HTTP | Full stack 1 |
+| `notifications` | Capas | Notificaciones dentro de la app | `NotificationsService` | Full stack 2 |
 | `common` (no es módulo de dominio) | — | Guards, decoradores, filtros y pipes compartidos | `RolesGuard`, `@Roles()`, `@CurrentUser()` | Full stack 2 |
 
 ### Reglas de los límites entre módulos
@@ -210,7 +210,7 @@ providers: [
 
 | Alternativa | Por qué la descartamos |
 |---|---|
-| **Microservicios** | Varios despliegues, comunicación por red y transacciones distribuidas para aprobar y descontar el saldo. Es demasiada complejidad para 3 personas y 2 semanas, sin un beneficio real a esta escala. |
+| **Microservicios** | Varios despliegues, comunicación por red y transacciones distribuidas para aprobar y descontar el saldo. Es demasiada complejidad para 2 personas y 2 semanas, sin un beneficio real a esta escala. |
 | **Hexagonal en todos los módulos** | En los módulos CRUD (empleados, áreas, saldos, notificaciones) los puertos y adaptadores duplicarían archivos sin proteger ninguna regla importante. Lo aplicamos solo en `requests`. |
 | **Solo capas en todos los módulos** | Era la opción inicial. Funciona, pero en `requests` las reglas quedarían mezcladas con el acceso a datos de Prisma dentro del servicio, y los tests necesitarían simular repositorios para probar cada regla. |
 | **Monolito sin módulos** | Rápido al inicio, pero mezcla responsabilidades, genera conflictos de merge entre los dos full stack y es difícil de testear. |

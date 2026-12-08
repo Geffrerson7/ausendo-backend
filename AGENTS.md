@@ -3,7 +3,7 @@
 API REST de Ausendo: solicitudes de vacaciones y permisos con aprobación.
 Stack: NestJS + TypeScript + PostgreSQL (Neon) + Prisma. Despliegue en Vercel.
 Arquitectura: monolito modular; el módulo `requests` es hexagonal y los demás usan tres capas (ver `docs/ARQUITECTURA-BACKEND.md`).
-Este archivo lo leen todos los agentes del equipo (Claude Code, Opencode/Codex, Antigravity). Es la única fuente de reglas.
+Este archivo lo leen todos los agentes del equipo (Claude Code y Opencode). Es la única fuente de reglas.
 
 ## Comandos
 
