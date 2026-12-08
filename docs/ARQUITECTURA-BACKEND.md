@@ -121,6 +121,7 @@ ausendo-api/
 │       └── prisma.service.ts
 ├── prisma/
 │   ├── schema.prisma                 # modelos: User, Department, LeaveBalance, LeaveRequest, Notification
+│   │                                 #   Department.jefeId: String @unique (obligatorio, un jefe por área)
 │   ├── migrations/                   # historial versionado del esquema
 │   └── seed.ts                       # datos de ejemplo: roles, áreas, usuarios de prueba
 ├── test/
@@ -174,7 +175,7 @@ providers: [
 |---|---|---|---|---|
 | `auth` | Capas | Login, estrategia JWT | `JwtAuthGuard` | Full stack 2 |
 | `users` | Capas | Empleados y roles | `UsersService` | Full stack 2 |
-| `departments` | Capas | Áreas y jefes | `DepartmentsService` | Full stack 2 |
+| `departments` | Capas | Áreas y jefes: toda área tiene jefe y un usuario es jefe de un solo área (409) | `DepartmentsService` | Full stack 2 |
 | `balances` | Capas | Saldo anual de 30 días (RN-07), modificación solo por ADMIN (RN-08) | `BalancesService` | Full stack 2 |
 | `requests` | Hexagonal | Solicitudes, aprobación, cancelación, historial, cálculo de días y calendario (RN-01 a RN-06) | Nada: solo expone su API HTTP | Full stack 1 |
 | `notifications` | Capas | Notificaciones dentro de la app | `NotificationsService` | Full stack 2 |

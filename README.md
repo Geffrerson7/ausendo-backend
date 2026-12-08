@@ -135,6 +135,8 @@ El sustento completo (por qué esta arquitectura, alternativas descartadas y có
 | RN-07 | Las vacaciones se cuentan en días calendario, incluidos fines de semana y feriados (D. S. 002-2019-TR). Saldo anual: 30 días. | Conteo de días en `requests/domain`; saldo anual en `balances` |
 | RN-08 | Solo RR. HH. (`ADMIN`) puede crear empleados, asignar jefes y modificar saldos. | Guards por rol + `balances` |
 
+Además, toda área tiene un jefe y un usuario solo puede ser jefe de un área (409 "El usuario ya es jefe de otra área").
+
 El detalle de cada regla, con sus criterios de aceptación, está en `odd/tasks/`.
 
 ## Endpoints principales
@@ -153,7 +155,10 @@ El detalle de cada regla, con sus criterios de aceptación, está en `odd/tasks/
 | GET | `/requests/calendar` | JEFE | Ausencias del equipo por rango de fechas |
 | GET | `/requests` | ADMIN | Todas las solicitudes, con filtros por área y estado |
 | POST | `/users` | ADMIN | Registrar un empleado |
-| POST | `/departments` | ADMIN | Crear un área y asignar su jefe |
+| GET | `/users` | ADMIN | Listar empleados |
+| POST | `/departments` | ADMIN | Crear un área con su jefe (obligatorio) |
+| PATCH | `/departments/:id` | ADMIN | Cambiar el jefe de un área |
+| GET | `/departments` | ADMIN | Listar áreas con su jefe |
 | PATCH | `/balances/:userId` | ADMIN | Asignar o modificar el saldo |
 | GET | `/notifications` | Todos | Mis notificaciones |
 

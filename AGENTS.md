@@ -58,6 +58,8 @@ El detalle y los mensajes exactos están en cada spec de `odd/tasks/`. Resumen:
 - Roles: `EMPLEADO`, `JEFE`, `ADMIN`. Estados de solicitud: `PENDIENTE`, `APROBADA`, `RECHAZADA`, `CANCELADA` (los tres últimos son finales).
 - Días de una solicitud = `fechaFin - fechaInicio + 1`, como entero.
 - Los permisos (tipo `PERMISO`) no descuentan del saldo de vacaciones.
+- Toda área tiene jefe: `Department.jefeId` es obligatorio y único (`String @unique`). El jefe se indica al crear el área y se cambia con `PATCH /departments/:id`.
+- Un usuario solo puede ser jefe de un área: 409 "El usuario ya es jefe de otra área" (en `departments`, al crear o al cambiar el jefe).
 
 ## Convenciones de código
 
@@ -75,7 +77,7 @@ El detalle y los mensajes exactos están en cada spec de `odd/tasks/`. Resumen:
 ### Módulos por capas (`auth`, `users`, `departments`, `balances`, `notifications`)
 
 - Capas: controller (entrada y DTOs) → service (reglas de negocio) → repository (consultas). Solo los repositorios usan `PrismaService`.
-- Errores con las excepciones de NestJS (`UnprocessableEntityException`, `ForbiddenException`, etc.).
+- Errores con las excepciones de NestJS (`UnprocessableEntityException`, `ForbiddenException`, `ConflictException`, etc.).
 - `BalancesService.discount(userId, days, tx)` recibe el cliente de transacción de Prisma para participar en la aprobación.
 
 ### Módulo `requests` (hexagonal)
