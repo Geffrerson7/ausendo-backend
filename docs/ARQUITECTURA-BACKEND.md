@@ -80,7 +80,7 @@ ausendo-api/
 │   │   │   └── repositories/         # users.repository.ts
 │   │   ├── departments/              # misma estructura que users
 │   │   ├── balances/                 # misma estructura (saldo anual de RN-07, RN-08)
-│   │   ├── notifications/            # misma estructura
+│   │   ├── notifications/            # misma estructura (opcional, HU-10)
 │   │   └── requests/                 # HEXAGONAL (RN-01 a RN-06, cálculo de días)
 │   │       ├── requests.module.ts    # conecta cada puerto con su adaptador (tokens de inyección)
 │   │       ├── domain/               # TypeScript puro: no importa NestJS ni Prisma
@@ -94,7 +94,7 @@ ausendo-api/
 │   │       │   ├── approve-request.use-case.ts
 │   │       │   ├── reject-request.use-case.ts
 │   │       │   ├── cancel-request.use-case.ts
-│   │       │   └── queries/          # listados y calendario (solo lectura)
+│   │       │   └── queries/          # listados y calendario (opcional, HU-08); solo lectura
 │   │       ├── ports/                # interfaces que el dominio necesita del exterior
 │   │       │   ├── request-repository.port.ts
 │   │       │   ├── balance.port.ts
@@ -177,8 +177,8 @@ providers: [
 | `users` | Capas | Empleados y roles | `UsersService` | Full stack 2 |
 | `departments` | Capas | Áreas y jefes: toda área tiene jefe y un usuario es jefe de un solo área (409) | `DepartmentsService` | Full stack 2 |
 | `balances` | Capas | Saldo anual de 30 días (RN-07), modificación solo por ADMIN (RN-08) | `BalancesService` | Full stack 2 |
-| `requests` | Hexagonal | Solicitudes, aprobación, cancelación, historial, cálculo de días y calendario (RN-01 a RN-06) | Nada: solo expone su API HTTP | Full stack 1 |
-| `notifications` | Capas | Notificaciones dentro de la app | `NotificationsService` | Full stack 2 |
+| `requests` | Hexagonal | Solicitudes, aprobación, cancelación, historial, cálculo de días (RN-01 a RN-06) y calendario (opcional, HU-08) | Nada: solo expone su API HTTP | Full stack 1 |
+| `notifications` (opcional, HU-10) | Capas | Notificaciones dentro de la app | `NotificationsService` | Full stack 2 |
 | `common` (no es módulo de dominio) | — | Guards, decoradores, filtros y pipes compartidos | `RolesGuard`, `@Roles()`, `@CurrentUser()` | Full stack 2 |
 
 ### Reglas de los límites entre módulos

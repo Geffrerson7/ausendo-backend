@@ -121,7 +121,7 @@ El sustento completo (por qué esta arquitectura, alternativas descartadas y có
 | Rol | Puede |
 |---|---|
 | `EMPLEADO` | Crear, ver y cancelar sus solicitudes; ver su saldo |
-| `JEFE` | Todo lo del empleado; aprobar o rechazar las solicitudes de su área; ver el calendario del equipo |
+| `JEFE` | Todo lo del empleado; aprobar o rechazar las solicitudes de su área; ver el calendario del equipo (opcional, HU-08) |
 | `ADMIN` (RR. HH.) | Registrar empleados y áreas, asignar jefes y saldos; ver todas las solicitudes; aprobar o rechazar las solicitudes de los jefes |
 
 ## Reglas de negocio
@@ -156,7 +156,7 @@ El detalle de cada regla, con sus criterios de aceptación, está en la sección
 | GET | `/requests/pending` | JEFE, ADMIN | Solicitudes pendientes que me toca decidir (JEFE: las de los empleados de su área; ADMIN: las de los jefes) |
 | PATCH | `/requests/:id/approve` | JEFE, ADMIN | Aprobar (RN-04) |
 | PATCH | `/requests/:id/reject` | JEFE, ADMIN | Rechazar con comentario (RN-04) |
-| GET | `/requests/calendar` | JEFE | Ausencias del equipo por rango de fechas |
+| GET | `/requests/calendar` | JEFE | Ausencias del equipo por rango de fechas (opcional, HU-08) |
 | GET | `/requests` | ADMIN | Todas las solicitudes, con filtros por área y estado |
 | POST | `/users` | ADMIN | Registrar un empleado |
 | GET | `/users` | ADMIN | Listar empleados |
@@ -164,7 +164,7 @@ El detalle de cada regla, con sus criterios de aceptación, está en la sección
 | PATCH | `/departments/:id` | ADMIN | Cambiar el jefe de un área |
 | GET | `/departments` | ADMIN | Listar áreas con su jefe |
 | PATCH | `/balances/:userId` | ADMIN | Asignar o modificar el saldo |
-| GET | `/notifications` | Todos | Mis notificaciones |
+| GET | `/notifications` | Todos | Mis notificaciones (opcional, HU-10) |
 
 Esta tabla se actualiza a medida que se completan las tasks.
 
@@ -213,6 +213,19 @@ Qué se prueba y cómo:
 6. Merge con **merge commit**, sin squash, para conservar el historial de commits por tarea.
 
 Estados del tablero: Backlog → Listo → En curso → En revisión → Hecho.
+
+## Requisitos del curso
+
+| Requisito | Dónde se cumple |
+|---|---|
+| Harness | [`AGENTS.md`](./AGENTS.md), con el mini-ODD de 7 pasos |
+| Specs, Tasks y Log | `odd/tasks/ausendo.md` |
+| Commits por unidad de trabajo | Un commit por tarea, con el test y el código juntos (Conventional Commits + clave de Jira) |
+| Tests automatizados que pasan | `pnpm test` y `pnpm test:e2e`, también en GitHub Actions en cada PR |
+| Extensión propia | Skill `/revisar-spec` |
+| Declaración de uso de IA | Sección [Declaración de uso de IA](#declaración-de-uso-de-ia) |
+
+Alcance: HU-08 (calendario del equipo) y HU-10 (notificaciones) son opcionales.
 
 ## Despliegue
 
