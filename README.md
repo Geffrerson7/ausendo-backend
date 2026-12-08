@@ -12,7 +12,7 @@ Proyecto final del Programa de formación en IA para desarrolladores de MyApps.
 
 - **NestJS** + **TypeScript**
 - **PostgreSQL** (Neon) con **Prisma**
-- **JWT** para autenticación y guards por rol
+- **JWT** para autenticación y guards por rol: access token de 15 minutos y refresh token en una cookie `HttpOnly` (`cookie-parser`)
 - **Jest** + **supertest** para los tests
 - **GitHub Actions** para correr los tests en cada pull request
 - Despliegue en **Vercel**
@@ -43,8 +43,10 @@ La API queda disponible en `http://localhost:3000`.
 | Variable | Descripción |
 |---|---|
 | `DATABASE_URL` | Cadena de conexión de PostgreSQL |
-| `JWT_SECRET` | Clave para firmar los tokens |
-| `JWT_EXPIRES_IN` | Duración del token, por ejemplo `1d` |
+| `JWT_SECRET` | Clave para firmar el access token |
+| `JWT_EXPIRES_IN` | Duración del access token: `15m` |
+| `JWT_REFRESH_SECRET` | Clave para firmar el refresh token (distinta de `JWT_SECRET`) |
+| `JWT_REFRESH_EXPIRES_IN` | Duración del refresh token, por ejemplo `7d` |
 | `CORS_ORIGIN` | URL del frontend permitida |
 | `PORT` | Puerto local (por defecto `3000`) |
 
@@ -143,7 +145,9 @@ El detalle de cada regla, con sus criterios de aceptación, está en `odd/tasks/
 
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
-| POST | `/auth/login` | Público | Iniciar sesión |
+| POST | `/auth/login` | Público | Iniciar sesión: devuelve `{ accessToken, user }` y crea la cookie del refresh token |
+| POST | `/auth/refresh` | Público (con cookie) | Lee la cookie y devuelve un nuevo access token |
+| POST | `/auth/logout` | Público (con cookie) | Borra la cookie del refresh token |
 | GET | `/auth/me` | Todos | Datos del usuario actual |
 | GET | `/balances/me` | Todos | Saldo de días del usuario |
 | POST | `/requests` | Todos | Crear una solicitud |

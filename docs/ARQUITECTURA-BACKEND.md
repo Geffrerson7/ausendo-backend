@@ -61,12 +61,12 @@ PostgreSQL (Neon)  ←  prisma/schema.prisma + migraciones versionadas
 ```
 ausendo-api/
 ├── src/
-│   ├── main.ts                       # arranque: ValidationPipe global, CORS, filtros
+│   ├── main.ts                       # arranque: ValidationPipe global, CORS, filtros, cookie-parser
 │   ├── app.module.ts                 # módulo raíz: importa los módulos de dominio
 │   ├── modules/                      # un módulo por dominio de negocio
 │   │   ├── auth/
 │   │   │   ├── auth.module.ts
-│   │   │   ├── auth.controller.ts    # POST /auth/login, GET /auth/me
+│   │   │   ├── auth.controller.ts    # POST /auth/login, /auth/refresh, /auth/logout; GET /auth/me
 │   │   │   ├── auth.service.ts
 │   │   │   ├── dto/                  # LoginDto
 │   │   │   ├── strategies/           # jwt.strategy.ts
@@ -114,7 +114,7 @@ ausendo-api/
 │   │   ├── pipes/                    # ej. validación de fechas YYYY-MM-DD
 │   │   └── middleware/
 │   ├── config/
-│   │   ├── app.config.ts             # puerto, CORS_ORIGIN, JWT
+│   │   ├── app.config.ts             # puerto, CORS_ORIGIN, JWT (access y refresh)
 │   │   └── database.config.ts        # DATABASE_URL
 │   └── database/
 │       ├── database.module.ts        # módulo global que expone PrismaService
@@ -193,6 +193,21 @@ providers: [
 8. **Transacción al aprobar:** `ApproveRequestUseCase` ejecuta el cambio de estado y el descuento del saldo dentro de `TransactionPort.run(tx => ...)`. El adaptador `PrismaTransactionAdapter` abre `prisma.$transaction` y entrega el contexto `tx`, que el caso de uso pasa sin conocer su tipo a `RequestRepositoryPort.save(request, tx)` y a `BalancePort.discount(userId, days, tx)`. El `BalanceAdapter` llama a `BalancesService.discount(userId, days, tx)`. Así, el cambio de estado y el descuento se confirman juntos o no se hace ninguno.
 9. **Errores:** el dominio lanza errores propios (`InsufficientBalanceError`, `OverlappingRequestError`, `NotDepartmentHeadError` cuando quien decide no es el jefe del área o, si la solicitud es de un JEFE, no es ADMIN (RN-04), etc.). El filtro `DomainExceptionFilter` de `requests/infrastructure/http/` los traduce a 422 o 403 con el formato estándar `{ statusCode, message, error }` y el mensaje exacto de la spec.
 
+### Autenticación y sesión (JWT con refresh token)
+
+| Pieza | Decisión |
+|---|---|
+| Access token | JWT firmado con `JWT_SECRET`, dura 15 minutos (`JWT_EXPIRES_IN=15m`). Va en el body del login y el frontend lo envía en `Authorization: Bearer`. |
+| Refresh token | JWT firmado con un secreto distinto (`JWT_REFRESH_SECRET`), con duración `JWT_REFRESH_EXPIRES_IN` (por ejemplo `7d`). En el MVP **no se guarda en la base de datos**. |
+| `POST /auth/login` | Devuelve `{ accessToken, user }` y crea la cookie del refresh token. |
+| `POST /auth/refresh` | Lee la cookie, verifica el refresh token y devuelve un nuevo access token. |
+| `POST /auth/logout` | Borra la cookie. |
+| Cookie | `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth`. Se lee con `cookie-parser` (dependencia aprobada por el equipo), registrado en `main.ts`. |
+
+**Por qué el `Path` de la cookie es `/api/auth` si la ruta de la API es `/auth`:** el frontend siempre llama a `/api/...` en su propio dominio, y la petición se reenvía a esta API sin el prefijo: en producción, con un rewrite del proyecto del frontend en Vercel, y en local, con el proxy de Vite. El navegador solo ve `/api/auth/...`, así que la cookie se limita a ese camino. De esta forma solo viaja en las llamadas de login, refresh y logout, y no en el resto de peticiones. Como para el navegador todo es del mismo origen, `SameSite=Strict` no bloquea la cookie.
+
+**Límite aceptado del MVP:** como el refresh token no se guarda, el logout borra la cookie, pero no puede invalidar un token ya emitido antes de que venza. Si hiciera falta revocar sesiones, se guardaría el refresh token (o su hash) en la base de datos.
+
 ## 3. Por qué esta arquitectura
 
 | Razón | Explicación |
@@ -205,7 +220,7 @@ providers: [
 | **Simplicidad operativa** | Un solo despliegue, un solo log y una sola base de datos. Menos cosas que pueden fallar en la semana de entrega. |
 | **Es lo natural en NestJS** | El framework está diseñado alrededor de módulos e inyección de dependencias, que es justo lo que necesitan los puertos (tokens de inyección). La estructura general sigue una referencia conocida (`modules/`, `common/`, `config/`). |
 | **Se puede explicar** | Cada estilo tiene una regla simple: en los módulos por capas, "cada capa tiene una sola responsabilidad"; en `requests`, "el dominio no conoce a nadie y todo lo externo entra por un puerto". |
-| **JWT sin estado** | El servidor no guarda sesiones, lo que encaja con Vercel y permite escalar con más instancias. |
+| **JWT sin estado** | El servidor no guarda sesiones: ni el access token (15 min) ni el refresh token (en cookie `HttpOnly`) se guardan en la base de datos. Encaja con Vercel y permite escalar con más instancias (ver "Autenticación y sesión"). |
 
 ## 4. Alternativas consideradas
 
