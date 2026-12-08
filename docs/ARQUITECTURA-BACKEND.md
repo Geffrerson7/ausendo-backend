@@ -10,7 +10,7 @@ Este documento explica qué arquitectura elegimos para el backend, por qué la e
 | Stack definido por el curso | NestJS, TypeScript, PostgreSQL, despliegue en Vercel |
 | Equipo | 2 personas full stack de nivel junior: Full stack 1 (módulo `requests` y sus pantallas) y Full stack 2 (`auth`, `users`, `departments`, `balances`, `notifications` y sus pantallas) |
 | Plazo | 2 semanas |
-| Exigencias del curso | TDD con commits RED/GREEN, specs con criterios de aceptación, defensa oral **sin IA** |
+| Exigencias del curso | TDD (RED/GREEN registrados en el Log), un commit por tarea, specs con criterios de aceptación, defensa oral **sin IA** |
 | Dominio | 8 reglas de negocio (RN-01 a RN-08), datos muy relacionados y una operación crítica: aprobar y descontar el saldo |
 | Dónde está la complejidad | Casi toda en las **solicitudes**: RN-01 a RN-06, el cálculo de días y una máquina de estados. El resto (empleados, áreas, saldos, notificaciones) es principalmente CRUD |
 

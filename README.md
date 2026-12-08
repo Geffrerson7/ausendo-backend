@@ -188,11 +188,10 @@ Las reglas que siguen los agentes de IA están en [`AGENTS.md`](./AGENTS.md), y 
 
 ### TDD
 
-Cada task sigue el ciclo RED → GREEN → refactor, y cada paso queda en su propio commit:
+Cada tarea sigue el ciclo RED → GREEN → refactor. El resultado de RED y de GREEN se anota en el Log de `odd/tasks/ausendo.md`, y la tarea queda en **un solo commit, con el test y el código juntos**, en Conventional Commits, en inglés y con la clave de Jira:
 
 ```
-test(AUS-12): RN-01 saldo insuficiente (RED)
-feat(AUS-12): validar saldo al crear solicitud (GREEN)
+feat(AUS-22): add login with JWT and bcrypt
 ```
 
 Qué se prueba y cómo:
@@ -211,7 +210,7 @@ Qué se prueba y cómo:
 3. Se abre un pull request hacia `main` con la plantilla del repositorio.
 4. GitHub Actions corre los tests; si fallan, no se puede hacer merge.
 5. Otro integrante revisa (con ayuda de su agente) y aprueba.
-6. Merge con **merge commit**, sin squash, para conservar el historial RED/GREEN.
+6. Merge con **merge commit**, sin squash, para conservar el historial de commits por tarea.
 
 Estados del tablero: Backlog → Listo → En curso → En revisión → Hecho.
 

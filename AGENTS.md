@@ -29,7 +29,7 @@ Antes de decir que una task está terminada: `pnpm lint`, `pnpm test` y `pnpm te
 3. **Resolver dudas:** si falta una decisión de producto o la spec es ambigua, haz una sola pregunta y espera la respuesta. No inventes requisitos.
 4. **Clasificar:** decide si el trabajo es pequeño o sustancial (regla de abajo).
 5. **Registrar antes de escribir:** si es sustancial, registra su spec y sus tareas en `odd/tasks/ausendo.md` antes del primer cambio de código. Indica qué tests escribirás (uno por criterio de aceptación y sus casos límite) y qué archivos tocarás; en `requests`, en qué capa va cada cambio (`domain`, `application`, `ports` o `infrastructure`).
-6. **Implementar tarea por tarea:** test primero y código después (ver Test-first). Al cerrar cada tarea, actualiza Tasks y Log.
+6. **Implementar tarea por tarea:** test primero y código después (ver Test-first), un commit por tarea. Al cerrar cada tarea, actualiza Tasks y Log.
 7. **Cerrar:** informa qué se comprobó (`pnpm lint`, `pnpm test`, `pnpm test:e2e`), qué falló o quedó pendiente y cuál es el siguiente paso.
 
 ### Regla de clasificación
@@ -131,11 +131,11 @@ El detalle y los mensajes exactos están en `## Specs` de `odd/tasks/ausendo.md`
 ## Git
 
 - Nunca trabajes directo en `main`. Rama por task: `feature/AUS-<n>-descripcion-corta`.
-- Commits con la clave de Jira y el ciclo TDD visible:
-  - `test(AUS-12): RN-01 saldo insuficiente (RED)`
-  - `feat(AUS-12): validar saldo al crear solicitud (GREEN)`
-  - `fix(AUS-15): ...` / `refactor(AUS-12): ...` / `docs: ...`
-- Un commit por unidad de trabajo. Los PR se unen con merge commit (sin squash) para conservar los commits RED y GREEN.
+- **Un commit por tarea, con el test y el código juntos.** No se separan RED y GREEN en commits distintos: su resultado se anota en el Log de `odd/tasks/ausendo.md`.
+- Conventional Commits, en inglés y con la clave de Jira:
+  - `feat(AUS-22): add login with JWT and bcrypt`
+  - `fix(AUS-15): ...` / `refactor(AUS-12): ...` / `test(AUS-12): ...` / `docs(AUS-7): ...`
+- Los PR se unen con merge commit (sin squash) para conservar el historial de commits por tarea.
 
 ## Seguridad
 
