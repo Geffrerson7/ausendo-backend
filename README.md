@@ -1,7 +1,7 @@
 # Ausendo API
 
 API REST de **Ausendo**, un sistema para gestionar solicitudes de vacaciones y permisos con flujo de aprobación.
-El empleado solicita, el jefe de área aprueba o rechaza y el sistema valida las reglas y descuenta el saldo automáticamente.
+El empleado solicita, el jefe de su área aprueba o rechaza (las solicitudes de los jefes las decide RR. HH.) y el sistema valida las reglas y descuenta el saldo automáticamente.
 
 Proyecto final del Programa de formación en IA para desarrolladores de MyApps.
 
@@ -120,7 +120,7 @@ El sustento completo (por qué esta arquitectura, alternativas descartadas y có
 |---|---|
 | `EMPLEADO` | Crear, ver y cancelar sus solicitudes; ver su saldo |
 | `JEFE` | Todo lo del empleado; aprobar o rechazar las solicitudes de su área; ver el calendario del equipo |
-| `ADMIN` (RR. HH.) | Registrar empleados y áreas, asignar jefes y saldos; ver todas las solicitudes |
+| `ADMIN` (RR. HH.) | Registrar empleados y áreas, asignar jefes y saldos; ver todas las solicitudes; aprobar o rechazar las solicitudes de los jefes |
 
 ## Reglas de negocio
 
@@ -129,7 +129,7 @@ El sustento completo (por qué esta arquitectura, alternativas descartadas y có
 | RN-01 | No se pueden pedir más días de los disponibles en el saldo. | `requests/domain` |
 | RN-02 | La fecha de inicio no puede estar en el pasado ni ser posterior a la de fin. | `requests/domain` |
 | RN-03 | No se permiten solicitudes que se crucen con otra propia aprobada o pendiente. | `requests/domain` |
-| RN-04 | Solo el jefe del área del solicitante aprueba o rechaza, nunca su propia solicitud. | `requests/domain` |
+| RN-04 | Las solicitudes de un JEFE las aprueba o rechaza un ADMIN; las de cualquier otro usuario, el jefe de su área. Nadie decide sobre su propia solicitud. | `requests/domain` |
 | RN-05 | Al aprobar se descuentan los días del saldo; al rechazar o cancelar, no. | `requests/domain` + `balances` |
 | RN-06 | Solo se puede cancelar una solicitud en estado pendiente. | `requests/domain` |
 | RN-07 | Las vacaciones se cuentan en días calendario, incluidos fines de semana y feriados (D. S. 002-2019-TR). Saldo anual: 30 días. | Conteo de días en `requests/domain`; saldo anual en `balances` |
@@ -147,9 +147,9 @@ El detalle de cada regla, con sus criterios de aceptación, está en `odd/tasks/
 | POST | `/requests` | Todos | Crear una solicitud |
 | GET | `/requests/me` | Todos | Mis solicitudes |
 | PATCH | `/requests/:id/cancel` | Dueño | Cancelar una solicitud pendiente |
-| GET | `/requests/pending` | JEFE | Solicitudes pendientes de mi área |
-| PATCH | `/requests/:id/approve` | JEFE | Aprobar |
-| PATCH | `/requests/:id/reject` | JEFE | Rechazar con comentario |
+| GET | `/requests/pending` | JEFE, ADMIN | Solicitudes pendientes que me toca decidir (JEFE: las de los empleados de su área; ADMIN: las de los jefes) |
+| PATCH | `/requests/:id/approve` | JEFE, ADMIN | Aprobar (RN-04) |
+| PATCH | `/requests/:id/reject` | JEFE, ADMIN | Rechazar con comentario (RN-04) |
 | GET | `/requests/calendar` | JEFE | Ausencias del equipo por rango de fechas |
 | GET | `/requests` | ADMIN | Todas las solicitudes, con filtros por área y estado |
 | POST | `/users` | ADMIN | Registrar un empleado |

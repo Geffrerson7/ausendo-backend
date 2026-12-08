@@ -98,7 +98,7 @@ ausendo-api/
 │   │       ├── ports/                # interfaces que el dominio necesita del exterior
 │   │       │   ├── request-repository.port.ts
 │   │       │   ├── balance.port.ts
-│   │       │   ├── organization.port.ts      # quién es el jefe del área del solicitante
+│   │       │   ├── organization.port.ts      # rol del solicitante y jefe de su área (RN-04)
 │   │       │   ├── notification.port.ts
 │   │       │   ├── transaction.port.ts
 │   │       │   └── clock.port.ts             # fecha de hoy (RN-02), reemplazable en tests
@@ -152,7 +152,7 @@ Los tests unitarios (`*.spec.ts`) van junto al archivo que prueban, por ejemplo 
 | Capa | Responsabilidad | Puede importar | Ejemplo en Ausendo |
 |---|---|---|---|
 | **domain/** | Entidad, estados, transiciones y reglas de negocio como funciones puras. Lanza errores de dominio, no excepciones HTTP. | Nada externo (ni NestJS ni Prisma) | `LeaveRequest.approve()` solo permite pasar desde `PENDIENTE` (RN-06); `assertEnoughBalance()` (RN-01) |
-| **application/** | Casos de uso: leen datos a través de los puertos, aplican el dominio y guardan el resultado. | `domain/` y `ports/` | `ApproveRequestUseCase` verifica RN-04, aprueba y descuenta el saldo (RN-05) |
+| **application/** | Casos de uso: leen datos a través de los puertos, aplican el dominio y guardan el resultado. | `domain/` y `ports/` | `ApproveRequestUseCase` verifica RN-04 (ADMIN para las de un JEFE; jefe del área para las demás), aprueba y descuenta el saldo (RN-05) |
 | **ports/** | Interfaces de lo que el dominio necesita del exterior. | `domain/` (solo tipos) | `BalancePort.discount(userId, days, tx)` |
 | **infrastructure/** | Implementa los puertos y conecta con el mundo exterior: HTTP, Prisma y otros módulos. | Todo lo anterior, NestJS, Prisma y servicios exportados de otros módulos | `PrismaRequestRepository`, `BalanceAdapter` (usa `BalancesService`), `RequestsController` |
 
@@ -190,7 +190,7 @@ providers: [
 6. `common/` no depende de ningún módulo de dominio.
 7. Las dependencias entre módulos van en una sola dirección; no se permiten dependencias circulares. `requests` depende de `balances`, `departments`, `users` y `notifications` (solo desde sus adaptadores); ninguno de ellos depende de `requests`.
 8. **Transacción al aprobar:** `ApproveRequestUseCase` ejecuta el cambio de estado y el descuento del saldo dentro de `TransactionPort.run(tx => ...)`. El adaptador `PrismaTransactionAdapter` abre `prisma.$transaction` y entrega el contexto `tx`, que el caso de uso pasa sin conocer su tipo a `RequestRepositoryPort.save(request, tx)` y a `BalancePort.discount(userId, days, tx)`. El `BalanceAdapter` llama a `BalancesService.discount(userId, days, tx)`. Así, el cambio de estado y el descuento se confirman juntos o no se hace ninguno.
-9. **Errores:** el dominio lanza errores propios (`InsufficientBalanceError`, `OverlappingRequestError`, `NotDepartmentHeadError`, etc.). El filtro `DomainExceptionFilter` de `requests/infrastructure/http/` los traduce a 422 o 403 con el formato estándar `{ statusCode, message, error }` y el mensaje exacto de la spec.
+9. **Errores:** el dominio lanza errores propios (`InsufficientBalanceError`, `OverlappingRequestError`, `NotDepartmentHeadError` cuando quien decide no es el jefe del área o, si la solicitud es de un JEFE, no es ADMIN (RN-04), etc.). El filtro `DomainExceptionFilter` de `requests/infrastructure/http/` los traduce a 422 o 403 con el formato estándar `{ statusCode, message, error }` y el mensaje exacto de la spec.
 
 ## 3. Por qué esta arquitectura
 

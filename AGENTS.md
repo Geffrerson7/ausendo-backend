@@ -49,7 +49,7 @@ El detalle y los mensajes exactos están en cada spec de `odd/tasks/`. Resumen:
 | RN-01 | No se pueden pedir más días de los disponibles en el saldo. | 422 | `requests/domain` |
 | RN-02 | La fecha de inicio no puede estar en el pasado ni ser posterior a la de fin. | 422 | `requests/domain` (la fecha de hoy llega por `ClockPort`) |
 | RN-03 | No se permiten solicitudes que se crucen con otra propia aprobada o pendiente. | 422 | `requests/domain` (las solicitudes existentes llegan por `RequestRepositoryPort`) |
-| RN-04 | Solo el jefe del área del solicitante aprueba o rechaza, nunca su propia solicitud. | 403 | `requests/domain` (el jefe del área llega por `OrganizationPort`) |
+| RN-04 | Las solicitudes de un JEFE las aprueba o rechaza un ADMIN; las de cualquier otro usuario, el jefe de su área. Nadie decide sobre su propia solicitud. | 403 | `requests/domain` (el rol del solicitante y el jefe de su área llegan por `OrganizationPort`) |
 | RN-05 | Al aprobar se descuentan los días del saldo; al rechazar o cancelar, no. | — | `requests/application` + `BalancePort` → `BalancesService` |
 | RN-06 | Solo se cancela una solicitud en estado PENDIENTE. | 422 | `requests/domain` (entidad `LeaveRequest`) |
 | RN-07 | Las vacaciones se cuentan en días calendario (incluyen fines de semana y feriados). Saldo anual: 30 días. | — | Conteo en `requests/domain`; saldo anual en `balances` |
