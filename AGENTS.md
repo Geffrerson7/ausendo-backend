@@ -22,12 +22,38 @@ Antes de decir que una task está terminada: `pnpm lint`, `pnpm test` y `pnpm te
 
 ## Flujo de trabajo (mini-ODD)
 
-1. Lee la spec de la task en `odd/tasks/`. Si no existe o es ambigua, detente y pregunta; no inventes requisitos.
-2. Propón un plan antes de editar: qué tests escribirás (uno por cada criterio de aceptación y sus casos límite) y qué archivos tocarás. Si la task es del módulo `requests`, indica en qué capa va cada cambio (`domain`, `application`, `ports` o `infrastructure`).
-3. **RED:** escribe solo los tests y comprueba que fallan. No toques el código de producción en este paso.
-4. **GREEN:** implementa lo mínimo para que pasen. No modifiques los tests.
-5. Refactoriza solo con los tests en verde.
-6. Al terminar, resume qué cambiaste y cómo lo verificaste, para registrarlo en el log de la task y en `ai-log.md`.
+### Los 7 pasos, en orden, en cada pedido
+
+1. **Autorizar:** si el pedido solo pide explicar, revisar o planificar, no modifiques archivos. Si no está claro, pregunta una vez.
+2. **Explorar:** lee el código, los tests relacionados y `odd/tasks/ausendo.md` antes de proponer nada.
+3. **Resolver dudas:** si falta una decisión de producto o la spec es ambigua, haz una sola pregunta y espera la respuesta. No inventes requisitos.
+4. **Clasificar:** decide si el trabajo es pequeño o sustancial (regla de abajo).
+5. **Registrar antes de escribir:** si es sustancial, registra su spec y sus tareas en `odd/tasks/ausendo.md` antes del primer cambio de código. Indica qué tests escribirás (uno por criterio de aceptación y sus casos límite) y qué archivos tocarás; en `requests`, en qué capa va cada cambio (`domain`, `application`, `ports` o `infrastructure`).
+6. **Implementar tarea por tarea:** test primero y código después (ver Test-first). Al cerrar cada tarea, actualiza Tasks y Log.
+7. **Cerrar:** informa qué se comprobó (`pnpm lint`, `pnpm test`, `pnpm test:e2e`), qué falló o quedó pendiente y cuál es el siguiente paso.
+
+### Regla de clasificación
+
+- **Pequeño:** se entiende, el riesgo está acotado y se podría retomar solo con el pedido y `git diff`. Se hace directo y **no se registra** en `odd/tasks/ausendo.md`.
+- **Sustancial:** varias unidades de trabajo o progreso que vale la pena poder retomar si se corta la sesión.
+- Nunca clasifiques por cantidad de archivos o de líneas.
+
+### Documento `odd/tasks/ausendo.md`
+
+Un solo documento para todo el proyecto, con estas secciones en este orden:
+
+- Encabezado: `Feature: ausendo-api · Estado: en curso`.
+- `## Specs`: S1 es el pedido del proyecto; S2 a S11, una por HU (`**S2 · HU-01** ...`), con sus criterios de aceptación como casillas `- [ ]` y los mensajes de error exactos.
+- `## Tasks`: una línea por tarea, con numeración correlativa: `- [ ] T1 · S2 · AUS-xx · <qué se hace> · commit: pendiente`.
+- `## Log` al final: L1 es el pedido original, literal; después, decisiones, errores detectados y el resultado RED/GREEN de cada tarea con su commit.
+
+Marca una tarea como `[x]` (y anota su commit) solo después de ver sus tests en verde.
+
+### Test-first
+
+1. **RED:** escribe el test y comprueba que falla por la razón esperada. No toques el código de producción en este paso.
+2. **GREEN:** implementa lo mínimo para que pase. No modifiques los tests.
+3. Refactoriza solo con todo en verde.
 
 ## Reglas obligatorias
 
@@ -42,7 +68,7 @@ Antes de decir que una task está terminada: `pnpm lint`, `pnpm test` y `pnpm te
 
 ## Reglas de negocio
 
-El detalle y los mensajes exactos están en cada spec de `odd/tasks/`. Resumen:
+El detalle y los mensajes exactos están en `## Specs` de `odd/tasks/ausendo.md`. Resumen:
 
 | Regla | Descripción | Respuesta si se incumple | Dónde se implementa |
 |---|---|---|---|

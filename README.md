@@ -139,7 +139,7 @@ El sustento completo (por qué esta arquitectura, alternativas descartadas y có
 
 Además, toda área tiene un jefe y un usuario solo puede ser jefe de un área (409 "El usuario ya es jefe de otra área").
 
-El detalle de cada regla, con sus criterios de aceptación, está en `odd/tasks/`.
+El detalle de cada regla, con sus criterios de aceptación, está en la sección `## Specs` de `odd/tasks/ausendo.md`.
 
 ## Endpoints principales
 
@@ -172,14 +172,17 @@ Esta tabla se actualiza a medida que se completan las tasks.
 
 ### Mini-ODD
 
-Cada funcionalidad tiene una **spec** con criterios de aceptación y se divide en **tasks** de 1 a 2 horas. Todo vive en `odd/tasks/`:
+Cada pedido sigue 7 pasos: autorizar, explorar, resolver dudas, clasificar (pequeño o sustancial), registrar antes de escribir, implementar tarea por tarea y cerrar. El trabajo sustancial se registra en un solo documento, `odd/tasks/ausendo.md`:
 
 ```
-odd/tasks/
-├── specs/   # una spec por historia de usuario
-├── tasks/   # una task por unidad de trabajo, con responsable
-└── log/     # qué se hizo y cómo se verificó en cada task
+Feature: ausendo-api · Estado: en curso
+
+## Specs   S1 = pedido del proyecto; S2 a S11 = una por HU, con criterios como casillas - [ ]
+## Tasks   - [ ] T1 · S2 · AUS-xx · <qué se hace> · commit: pendiente
+## Log     L1 = pedido original literal; luego decisiones y resultados RED/GREEN con su commit
 ```
+
+Una tarea se marca `[x]` solo cuando sus tests están en verde.
 
 Las reglas que siguen los agentes de IA están en [`AGENTS.md`](./AGENTS.md), y las decisiones de arquitectura en [`docs/`](./docs/).
 

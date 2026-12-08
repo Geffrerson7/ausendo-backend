@@ -127,7 +127,7 @@ ausendo-api/
 ├── test/
 │   ├── *.e2e-spec.ts                 # tests de endpoints con supertest
 │   └── jest-e2e.json
-├── odd/tasks/                        # specs, tasks y log del mini-ODD
+├── odd/tasks/ausendo.md              # mini-ODD: Specs, Tasks y Log en un solo documento
 ├── docs/                             # este documento
 ├── .env.example                      # nombres de variables, sin valores reales
 ├── AGENTS.md
