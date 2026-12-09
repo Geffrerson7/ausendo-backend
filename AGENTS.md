@@ -20,34 +20,46 @@ pnpm prisma generate                     # regenerar el cliente de Prisma
 
 Antes de decir que una task está terminada: `pnpm lint`, `pnpm test` y `pnpm test:e2e` deben pasar.
 
-## Flujo de trabajo (mini-ODD)
+## Flujo de trabajo
 
 ### Los 7 pasos, en orden, en cada pedido
 
 1. **Autorizar:** si el pedido solo pide explicar, revisar o planificar, no modifiques archivos. Si no está claro, pregunta una vez.
-2. **Explorar:** lee el código, los tests relacionados y `odd/tasks/ausendo.md` antes de proponer nada.
+2. **Explorar:** lee el código, los tests relacionados, `odd/tasks/ausendo.md` y, si la tarea es de una HU con SDD, su `sdd/<hu>/` antes de proponer nada.
 3. **Resolver dudas:** si falta una decisión de producto o la spec es ambigua, haz una sola pregunta y espera la respuesta. No inventes requisitos.
-4. **Clasificar:** decide si el trabajo es pequeño o sustancial (regla de abajo).
-5. **Registrar antes de escribir:** si es sustancial, registra su spec y sus tareas en `odd/tasks/ausendo.md` antes del primer cambio de código. Indica qué tests escribirás (uno por criterio de aceptación y sus casos límite) y qué archivos tocarás; en `requests`, en qué capa va cada cambio (`domain`, `application`, `ports` o `infrastructure`).
-6. **Implementar tarea por tarea:** test primero y código después (ver Test-first), un commit por tarea. Al cerrar cada tarea, actualiza Tasks y Log.
-7. **Cerrar:** informa qué se comprobó (`pnpm lint`, `pnpm test`, `pnpm test:e2e`), qué falló o quedó pendiente y cuál es el siguiente paso.
+4. **Clasificar:** decide el camino según la regla de abajo: pequeño, sustancial (mini-ODD) o SDD.
+5. **Registrar antes de escribir:** si es sustancial, registra su spec y sus tareas en `odd/tasks/ausendo.md` antes del primer cambio de código; si es SDD, sigue la sección SDD. Indica qué tests escribirás (uno por criterio de aceptación y sus casos límite) y qué archivos tocarás; en `requests`, en qué capa va cada cambio (`domain`, `application`, `ports` o `infrastructure`).
+6. **Implementar tarea por tarea:** RED → GREEN → refactor (ver Test-first) y un commit por tarea, con el test y el código juntos. Al cerrar cada tarea, actualiza Tasks y Log.
+7. **Cerrar:** corre `pnpm lint`, `pnpm test` y `pnpm test:e2e`. Si la tarea es de una HU con SDD, corre `revisar-spec <hu>`. Informa qué se comprobó, qué falló o quedó pendiente y cuál es el siguiente paso.
 
 ### Regla de clasificación
 
-- **Pequeño:** se entiende, el riesgo está acotado y se podría retomar solo con el pedido y `git diff`. Se hace directo y **no se registra** en `odd/tasks/ausendo.md`.
-- **Sustancial:** varias unidades de trabajo o progreso que vale la pena poder retomar si se corta la sesión.
-- Nunca clasifiques por cantidad de archivos o de líneas.
+- **Pequeño:** se entiende, el riesgo está acotado y se puede retomar solo con el pedido y `git diff` (por ejemplo, un bug). Test + arreglo + commit, sin documento.
+- **Sustancial (mini-ODD):** trabajo de varias unidades que no es una HU completa (por ejemplo, una regla nueva). Si toca una HU con SDD, actualiza primero su `sdd/<hu>/spec.md`. Regístralo en `odd/tasks/ausendo.md` antes del código.
+- **SDD:** una HU completa (API y pantalla) o un cambio de arquitectura. Sigue la sección SDD.
+- Nunca clasifiques por cantidad de archivos o de líneas. Si dudas entre sustancial y SDD, pregunta.
 
-### Documento `odd/tasks/ausendo.md`
+### SDD (HU completas y cambios de arquitectura)
 
-Un solo documento para todo el proyecto, con estas secciones en este orden:
+1. Sin escribir código, crea `sdd/<hu>/` (por ejemplo, `sdd/hu-05-aprobar/`) con:
+   - `proposal.md`: por qué, qué cambia e impacto (módulos, endpoints y pantallas).
+   - `spec.md`: requisitos con escenarios WHEN/THEN; endpoint (método, ruta, body y respuesta); códigos y mensajes de error exactos. Cubre la API y la pantalla.
+   - `tasks.md`: tareas numeradas de 1 a 2 horas, cada una marcada `[BE]` o `[FE]`, con su test primero.
+2. Detente. Una persona revisa los tres documentos y hace el commit `docs(AUS-<n>): add HU-xx spec`. No implementes nada antes de ese commit.
+3. En `ausendo.md`: agrega una línea en Specs que enlace a `sdd/<hu>/spec.md` y una línea en Tasks por cada tarea `[BE]`.
+4. Implementa una tarea a la vez con los pasos 6 y 7.
+5. Si cambia un requisito, cambia primero `spec.md` y anótalo en el Log.
 
-- Encabezado: `Feature: ausendo-api · Estado: en curso`.
-- `## Specs`: S1 es el pedido del proyecto; S2 a S11, una por HU (`**S2 · HU-01** ...`), con sus criterios de aceptación como casillas `- [ ]` y los mensajes de error exactos.
-- `## Tasks`: una línea por tarea, con numeración correlativa: `- [ ] T1 · S2 · AUS-xx · <qué se hace> · commit: pendiente`.
-- `## Log` al final: L1 es el pedido original, literal; después, decisiones, errores detectados y el resultado RED/GREEN de cada tarea con su commit.
+`sdd/` vive solo en este repo. El frontend lee las specs desde `../ausendo-backend/sdd/`.
 
-Marca una tarea como `[x]` (y anota su commit) solo después de ver sus tests en verde.
+### `odd/tasks/ausendo.md` (índice y tablero)
+
+Un solo archivo para todo el proyecto, con el encabezado `Feature: ausendo-api · Estado: en curso` y estas secciones en este orden:
+
+- `## Specs`: S1 es el pedido del proyecto. HU con SDD: `S<n> · HU-xx → sdd/<hu>/spec.md`. Trabajo sustancial de mini-ODD: la spec completa aquí.
+- `## Tasks`: `- [ ] T<n> · S<n> · AUS-<n> · <qué> · commit: pendiente`. El detalle de una tarea SDD está en `sdd/<hu>/tasks.md`; el estado y el commit solo aquí.
+- `## Log`: L1 es el pedido original, literal. Después: decisiones, cambios de requisito, resultados RED/GREEN y la tabla de `revisar-spec`.
+- Marca una tarea como hecha (`[x]`, con su commit) solo con sus tests en verde.
 
 ### Bitácora de IA (`ai-log.md`, opcional)
 
@@ -55,9 +67,13 @@ Si el integrante la usa, `ai-log.md` (en la raíz) tiene una entrada por HU y ot
 
 ### Test-first
 
-1. **RED:** escribe el test y comprueba que falla por la razón esperada. No toques el código de producción en este paso.
+1. **RED:** escribe el test y comprueba que falla por la razón esperada. No toques el código de producción en este paso. Copia la salida del test que falla en el Log.
 2. **GREEN:** implementa lo mínimo para que pase. No modifiques los tests.
 3. Refactoriza solo con todo en verde.
+
+## Extensiones
+
+- Skill `revisar-spec <hu>` (`.claude/skills/revisar-spec/`; la usan Claude Code y Opencode). Úsala antes de cerrar cada tarea de una HU con SDD y antes de abrir el PR. Solo lee y reporta: no modifica archivos. Copia su tabla al Log.
 
 ## Reglas obligatorias
 
@@ -72,7 +88,7 @@ Si el integrante la usa, `ai-log.md` (en la raíz) tiene una entrada por HU y ot
 
 ## Reglas de negocio
 
-El detalle y los mensajes exactos están en `## Specs` de `odd/tasks/ausendo.md`. Resumen:
+El detalle y los mensajes exactos están en `sdd/<hu>/spec.md` (HU con SDD) u `odd/tasks/ausendo.md`. Resumen:
 
 | Regla | Descripción | Respuesta si se incumple | Dónde se implementa |
 |---|---|---|---|
@@ -116,6 +132,7 @@ El detalle y los mensajes exactos están en `## Specs` de `odd/tasks/ausendo.md`
 - **`application/`**: un caso de uso por acción (`CreateRequestUseCase`, `ApproveRequestUseCase`, `RejectRequestUseCase`, `CancelRequestUseCase`) y consultas de solo lectura en `queries/`. Solo importa de `domain/` y `ports/`. **Prohibido importar `@prisma/client`.** Puede usar `@Injectable()` y `@Inject(TOKEN)` de NestJS para recibir los puertos.
 - **`ports/`**: interfaces (`RequestRepositoryPort`, `BalancePort`, `OrganizationPort`, `NotificationPort`, `TransactionPort`, `ClockPort`), cada una con su token de inyección (por ejemplo `export const BALANCE_PORT = Symbol('BALANCE_PORT')`).
 - **`infrastructure/`**: implementaciones de los puertos. `http/` (controller, DTOs, `DomainExceptionFilter`), `persistence/` (`PrismaRequestRepository` y el mapper entre el modelo de Prisma y la entidad) y `adapters/` (llaman a los servicios exportados de otros módulos). Es la única carpeta de `requests` que usa `PrismaService` o servicios de otros módulos.
+- `NotificationPort` tiene primero un adaptador que no hace nada, para que aprobar y rechazar no dependan de HU-10 (opcional).
 - Los adaptadores se conectan a los puertos en `requests.module.ts` con `{ provide: TOKEN, useClass: Adapter }`.
 - La lógica de negocio nunca va en el controller ni en los adaptadores. Si un adaptador necesita un `if` de negocio, ese `if` pertenece a `domain/`.
 - El dominio lanza **errores de dominio** (`InsufficientBalanceError`, `InvalidDateRangeError`, `OverlappingRequestError`, `NotDepartmentHeadError`, `InvalidStatusTransitionError`, etc.), nunca excepciones HTTP. `DomainExceptionFilter` los traduce a 422 o 403 con el mensaje exacto de la spec.
@@ -135,10 +152,10 @@ El detalle y los mensajes exactos están en `## Specs` de `odd/tasks/ausendo.md`
 ## Git
 
 - Nunca trabajes directo en `main`. Rama por task: `feature/AUS-<n>-descripcion-corta`.
-- **Un commit por tarea, con el test y el código juntos.** No se separan RED y GREEN en commits distintos: su resultado se anota en el Log de `odd/tasks/ausendo.md`.
-- Conventional Commits, en inglés y con la clave de Jira:
-  - `feat(AUS-22): add login with JWT and bcrypt`
-  - `fix(AUS-15): ...` / `refactor(AUS-12): ...` / `test(AUS-12): ...` / `docs(AUS-7): ...`
+- Conventional Commits, en inglés y con la clave de Jira.
+- Un commit por tarea, con el test y el código juntos: `feat(AUS-12): validate balance when creating a request`. Tipos: `feat`, `fix`, `test`, `refactor`, `docs`.
+- En las HU con SDD, antes de la primera tarea: `docs(AUS-<n>): add HU-xx spec` con proposal, spec y tasks.
+- El RED se registra en el Log de `ausendo.md` con la salida del test que falla.
 - Los PR se unen con merge commit (sin squash) para conservar el historial de commits por tarea.
 
 ## Seguridad

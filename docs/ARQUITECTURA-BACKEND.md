@@ -8,9 +8,9 @@ Este documento explica qué arquitectura elegimos para el backend, por qué la e
 |---|---|
 | Producto | Gestión de vacaciones y permisos con aprobación (Ausendo) |
 | Stack definido por el curso | NestJS, TypeScript, PostgreSQL, despliegue en Vercel |
-| Equipo | 2 personas full stack de nivel junior: Full stack 1 (módulo `requests` y sus pantallas) y Full stack 2 (`auth`, `users`, `departments`, `balances`, `notifications` y sus pantallas) |
+| Equipo | 2 personas de nivel junior (2 full stack): Full stack 1 (`auth`, `users`, `departments`, `balances` y el panel de RR. HH.) y Full stack 2 (`requests`, `notifications` (opcional) y sus pantallas) |
 | Plazo | 2 semanas |
-| Exigencias del curso | TDD (RED/GREEN registrados en el Log), un commit por tarea, specs con criterios de aceptación, defensa oral **sin IA** |
+| Exigencias del curso | TDD con test primero y un commit por unidad de trabajo; specs con criterios de aceptación; defensa oral **sin IA** |
 | Dominio | 8 reglas de negocio (RN-01 a RN-08), datos muy relacionados y una operación crítica: aprobar y descontar el saldo |
 | Dónde está la complejidad | Casi toda en las **solicitudes**: RN-01 a RN-06, el cálculo de días y una máquina de estados. El resto (empleados, áreas, saldos, notificaciones) es principalmente CRUD |
 
@@ -105,7 +105,7 @@ ausendo-api/
 │   │       └── infrastructure/       # implementaciones concretas de los puertos
 │   │           ├── http/             # requests.controller.ts, dto/, domain-exception.filter.ts
 │   │           ├── persistence/      # prisma-request.repository.ts, request.mapper.ts
-│   │           └── adapters/         # balance, organization, notification, prisma-transaction, system-clock
+│   │           └── adapters/         # balance, organization, notification (primero uno que no hace nada), prisma-transaction, system-clock
 │   ├── common/                       # piezas transversales, sin lógica de negocio
 │   │   ├── decorators/               # @Roles(), @CurrentUser()
 │   │   ├── filters/                  # formato único de errores { statusCode, message, error }
@@ -127,7 +127,8 @@ ausendo-api/
 ├── test/
 │   ├── *.e2e-spec.ts                 # tests de endpoints con supertest
 │   └── jest-e2e.json
-├── odd/tasks/ausendo.md              # mini-ODD: Specs, Tasks y Log en un solo documento
+├── odd/tasks/ausendo.md              # índice y tablero del mini-ODD
+├── sdd/                              # una carpeta por HU: proposal, spec y tasks
 ├── docs/                             # este documento
 ├── .env.example                      # nombres de variables, sin valores reales
 ├── AGENTS.md
@@ -173,13 +174,13 @@ providers: [
 
 | Módulo | Estilo | Responsabilidad | Exporta | Responsable |
 |---|---|---|---|---|
-| `auth` | Capas | Login, estrategia JWT | `JwtAuthGuard` | Full stack 2 |
-| `users` | Capas | Empleados y roles | `UsersService` | Full stack 2 |
-| `departments` | Capas | Áreas y jefes: toda área tiene jefe y un usuario es jefe de un solo área (409) | `DepartmentsService` | Full stack 2 |
-| `balances` | Capas | Saldo anual de 30 días (RN-07), modificación solo por ADMIN (RN-08) | `BalancesService` | Full stack 2 |
-| `requests` | Hexagonal | Solicitudes, aprobación, cancelación, historial, cálculo de días (RN-01 a RN-06) y calendario (opcional, HU-08) | Nada: solo expone su API HTTP | Full stack 1 |
-| `notifications` (opcional, HU-10) | Capas | Notificaciones dentro de la app | `NotificationsService` | Full stack 2 |
-| `common` (no es módulo de dominio) | — | Guards, decoradores, filtros y pipes compartidos | `RolesGuard`, `@Roles()`, `@CurrentUser()` | Full stack 2 |
+| `auth` | Capas | Login, estrategia JWT | `JwtAuthGuard` | Full stack 1 |
+| `users` | Capas | Empleados y roles | `UsersService` | Full stack 1 |
+| `departments` | Capas | Áreas y jefes: toda área tiene jefe y un usuario es jefe de un solo área (409) | `DepartmentsService` | Full stack 1 |
+| `balances` | Capas | Saldo anual de 30 días (RN-07), modificación solo por ADMIN (RN-08) | `BalancesService` | Full stack 1 |
+| `requests` | Hexagonal | Solicitudes, aprobación, cancelación, historial, cálculo de días (RN-01 a RN-06) y calendario (opcional, HU-08) | Nada: solo expone su API HTTP | Full stack 2 |
+| `notifications` | Capas | Notificaciones dentro de la app (opcional, HU-10) | `NotificationsService` | Full stack 2 |
+| `common` (no es módulo de dominio) | — | Guards, decoradores, filtros y pipes compartidos | `RolesGuard`, `@Roles()`, `@CurrentUser()` | Full stack 1 |
 
 ### Reglas de los límites entre módulos
 
