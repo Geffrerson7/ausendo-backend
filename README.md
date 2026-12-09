@@ -151,6 +151,7 @@ El detalle de cada regla, con sus criterios de aceptación, está en `sdd/<hu>/s
 | GET | `/auth/me` | Todos | Datos del usuario actual |
 | GET | `/balances/me` | Todos | Saldo de días del usuario |
 | POST | `/requests` | Todos | Crear una solicitud |
+| GET | `/requests/preview?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` | Todos | Vista previa de una solicitud (días, saldo disponible y saldo restante), sin guardar nada; 422 con el mensaje de RN-02 si las fechas no son válidas |
 | GET | `/requests/me` | Todos | Mis solicitudes |
 | PATCH | `/requests/:id/cancel` | Dueño | Cancelar una solicitud pendiente |
 | GET | `/requests/pending` | JEFE, ADMIN | Solicitudes pendientes que me toca decidir (JEFE: las de los empleados de su área; ADMIN: las de los jefes) |
