@@ -8,9 +8,9 @@ Este documento explica qué arquitectura elegimos para el backend, por qué la e
 |---|---|
 | Producto | Gestión de vacaciones y permisos con aprobación (Ausendo) |
 | Stack definido por el curso | NestJS, TypeScript, PostgreSQL, despliegue en Vercel |
-| Equipo | 3 personas de nivel junior (2 full stack, 1 frontend) |
+| Equipo | 2 personas de nivel junior (2 full stack): Full stack 1 (`auth`, `users`, `departments`, `balances` y el panel de RR. HH.) y Full stack 2 (`requests`, `notifications` (opcional) y sus pantallas) |
 | Plazo | 2 semanas |
-| Exigencias del curso | TDD con commits RED/GREEN, specs con criterios de aceptación, defensa oral **sin IA** |
+| Exigencias del curso | TDD con test primero y un commit por unidad de trabajo; specs con criterios de aceptación; defensa oral **sin IA** |
 | Dominio | 8 reglas de negocio (RN-01 a RN-08), datos muy relacionados y una operación crítica: aprobar y descontar el saldo |
 | Dónde está la complejidad | Casi toda en las **solicitudes**: RN-01 a RN-06, el cálculo de días y una máquina de estados. El resto (empleados, áreas, saldos, notificaciones) es principalmente CRUD |
 
@@ -61,12 +61,12 @@ PostgreSQL (Neon)  ←  prisma/schema.prisma + migraciones versionadas
 ```
 ausendo-api/
 ├── src/
-│   ├── main.ts                       # arranque: ValidationPipe global, CORS, filtros
+│   ├── main.ts                       # arranque: ValidationPipe global, CORS, filtros, cookie-parser
 │   ├── app.module.ts                 # módulo raíz: importa los módulos de dominio
 │   ├── modules/                      # un módulo por dominio de negocio
 │   │   ├── auth/
 │   │   │   ├── auth.module.ts
-│   │   │   ├── auth.controller.ts    # POST /auth/login, GET /auth/me
+│   │   │   ├── auth.controller.ts    # POST /auth/login, /auth/refresh, /auth/logout; GET /auth/me
 │   │   │   ├── auth.service.ts
 │   │   │   ├── dto/                  # LoginDto
 │   │   │   ├── strategies/           # jwt.strategy.ts
@@ -80,7 +80,7 @@ ausendo-api/
 │   │   │   └── repositories/         # users.repository.ts
 │   │   ├── departments/              # misma estructura que users
 │   │   ├── balances/                 # misma estructura (saldo anual de RN-07, RN-08)
-│   │   ├── notifications/            # misma estructura
+│   │   ├── notifications/            # misma estructura (opcional, HU-10)
 │   │   └── requests/                 # HEXAGONAL (RN-01 a RN-06, cálculo de días)
 │   │       ├── requests.module.ts    # conecta cada puerto con su adaptador (tokens de inyección)
 │   │       ├── domain/               # TypeScript puro: no importa NestJS ni Prisma
@@ -94,18 +94,18 @@ ausendo-api/
 │   │       │   ├── approve-request.use-case.ts
 │   │       │   ├── reject-request.use-case.ts
 │   │       │   ├── cancel-request.use-case.ts
-│   │       │   └── queries/          # listados y calendario (solo lectura)
+│   │       │   └── queries/          # listados y calendario (opcional, HU-08); solo lectura
 │   │       ├── ports/                # interfaces que el dominio necesita del exterior
 │   │       │   ├── request-repository.port.ts
 │   │       │   ├── balance.port.ts
-│   │       │   ├── organization.port.ts      # quién es el jefe del área del solicitante
+│   │       │   ├── organization.port.ts      # rol del solicitante y jefe de su área (RN-04)
 │   │       │   ├── notification.port.ts
 │   │       │   ├── transaction.port.ts
 │   │       │   └── clock.port.ts             # fecha de hoy (RN-02), reemplazable en tests
 │   │       └── infrastructure/       # implementaciones concretas de los puertos
 │   │           ├── http/             # requests.controller.ts, dto/, domain-exception.filter.ts
 │   │           ├── persistence/      # prisma-request.repository.ts, request.mapper.ts
-│   │           └── adapters/         # balance, organization, notification, prisma-transaction, system-clock
+│   │           └── adapters/         # balance, organization, notification (primero uno que no hace nada), prisma-transaction, system-clock
 │   ├── common/                       # piezas transversales, sin lógica de negocio
 │   │   ├── decorators/               # @Roles(), @CurrentUser()
 │   │   ├── filters/                  # formato único de errores { statusCode, message, error }
@@ -114,19 +114,21 @@ ausendo-api/
 │   │   ├── pipes/                    # ej. validación de fechas YYYY-MM-DD
 │   │   └── middleware/
 │   ├── config/
-│   │   ├── app.config.ts             # puerto, CORS_ORIGIN, JWT
+│   │   ├── app.config.ts             # puerto, CORS_ORIGIN, JWT (access y refresh)
 │   │   └── database.config.ts        # DATABASE_URL
 │   └── database/
 │       ├── database.module.ts        # módulo global que expone PrismaService
 │       └── prisma.service.ts
 ├── prisma/
 │   ├── schema.prisma                 # modelos: User, Department, LeaveBalance, LeaveRequest, Notification
+│   │                                 #   Department.jefeId: String @unique (obligatorio, un jefe por área)
 │   ├── migrations/                   # historial versionado del esquema
 │   └── seed.ts                       # datos de ejemplo: roles, áreas, usuarios de prueba
 ├── test/
 │   ├── *.e2e-spec.ts                 # tests de endpoints con supertest
 │   └── jest-e2e.json
-├── odd/tasks/                        # specs, tasks y log del mini-ODD
+├── odd/tasks/ausendo.md              # índice y tablero del mini-ODD
+├── sdd/                              # una carpeta por HU: proposal, spec y tasks
 ├── docs/                             # este documento
 ├── .env.example                      # nombres de variables, sin valores reales
 ├── AGENTS.md
@@ -152,7 +154,7 @@ Los tests unitarios (`*.spec.ts`) van junto al archivo que prueban, por ejemplo 
 | Capa | Responsabilidad | Puede importar | Ejemplo en Ausendo |
 |---|---|---|---|
 | **domain/** | Entidad, estados, transiciones y reglas de negocio como funciones puras. Lanza errores de dominio, no excepciones HTTP. | Nada externo (ni NestJS ni Prisma) | `LeaveRequest.approve()` solo permite pasar desde `PENDIENTE` (RN-06); `assertEnoughBalance()` (RN-01) |
-| **application/** | Casos de uso: leen datos a través de los puertos, aplican el dominio y guardan el resultado. | `domain/` y `ports/` | `ApproveRequestUseCase` verifica RN-04, aprueba y descuenta el saldo (RN-05) |
+| **application/** | Casos de uso: leen datos a través de los puertos, aplican el dominio y guardan el resultado. | `domain/` y `ports/` | `ApproveRequestUseCase` verifica RN-04 (ADMIN para las de un JEFE; jefe del área para las demás), aprueba y descuenta el saldo (RN-05) |
 | **ports/** | Interfaces de lo que el dominio necesita del exterior. | `domain/` (solo tipos) | `BalancePort.discount(userId, days, tx)` |
 | **infrastructure/** | Implementa los puertos y conecta con el mundo exterior: HTTP, Prisma y otros módulos. | Todo lo anterior, NestJS, Prisma y servicios exportados de otros módulos | `PrismaRequestRepository`, `BalanceAdapter` (usa `BalancesService`), `RequestsController` |
 
@@ -172,13 +174,13 @@ providers: [
 
 | Módulo | Estilo | Responsabilidad | Exporta | Responsable |
 |---|---|---|---|---|
-| `auth` | Capas | Login, estrategia JWT | `JwtAuthGuard` | Full stack 2 |
-| `users` | Capas | Empleados y roles | `UsersService` | Full stack 2 |
-| `departments` | Capas | Áreas y jefes | `DepartmentsService` | Full stack 2 |
-| `balances` | Capas | Saldo anual de 30 días (RN-07), modificación solo por ADMIN (RN-08) | `BalancesService` | Full stack 2 |
-| `requests` | Hexagonal | Solicitudes, aprobación, cálculo de días y calendario (RN-01 a RN-06) | Nada: solo expone su API HTTP | Full stack 1 |
-| `notifications` | Capas | Notificaciones dentro de la app | `NotificationsService` | Frontend |
-| `common` (no es módulo de dominio) | — | Guards, decoradores, filtros y pipes compartidos | `RolesGuard`, `@Roles()`, `@CurrentUser()` | Full stack 2 |
+| `auth` | Capas | Login, estrategia JWT | `JwtAuthGuard` | Full stack 1 |
+| `users` | Capas | Empleados y roles | `UsersService` | Full stack 1 |
+| `departments` | Capas | Áreas y jefes: toda área tiene jefe y un usuario es jefe de un solo área (409) | `DepartmentsService` | Full stack 1 |
+| `balances` | Capas | Saldo anual de 30 días (RN-07), modificación solo por ADMIN (RN-08) | `BalancesService` | Full stack 1 |
+| `requests` | Hexagonal | Solicitudes, aprobación, cancelación, historial, cálculo de días (RN-01 a RN-06) y calendario (opcional, HU-08) | Nada: solo expone su API HTTP | Full stack 2 |
+| `notifications` | Capas | Notificaciones dentro de la app (opcional, HU-10) | `NotificationsService` | Full stack 2 |
+| `common` (no es módulo de dominio) | — | Guards, decoradores, filtros y pipes compartidos | `RolesGuard`, `@Roles()`, `@CurrentUser()` | Full stack 1 |
 
 ### Reglas de los límites entre módulos
 
@@ -190,7 +192,22 @@ providers: [
 6. `common/` no depende de ningún módulo de dominio.
 7. Las dependencias entre módulos van en una sola dirección; no se permiten dependencias circulares. `requests` depende de `balances`, `departments`, `users` y `notifications` (solo desde sus adaptadores); ninguno de ellos depende de `requests`.
 8. **Transacción al aprobar:** `ApproveRequestUseCase` ejecuta el cambio de estado y el descuento del saldo dentro de `TransactionPort.run(tx => ...)`. El adaptador `PrismaTransactionAdapter` abre `prisma.$transaction` y entrega el contexto `tx`, que el caso de uso pasa sin conocer su tipo a `RequestRepositoryPort.save(request, tx)` y a `BalancePort.discount(userId, days, tx)`. El `BalanceAdapter` llama a `BalancesService.discount(userId, days, tx)`. Así, el cambio de estado y el descuento se confirman juntos o no se hace ninguno.
-9. **Errores:** el dominio lanza errores propios (`InsufficientBalanceError`, `OverlappingRequestError`, `NotDepartmentHeadError`, etc.). El filtro `DomainExceptionFilter` de `requests/infrastructure/http/` los traduce a 422 o 403 con el formato estándar `{ statusCode, message, error }` y el mensaje exacto de la spec.
+9. **Errores:** el dominio lanza errores propios (`InsufficientBalanceError`, `OverlappingRequestError`, `NotDepartmentHeadError` cuando quien decide no es el jefe del área o, si la solicitud es de un JEFE, no es ADMIN (RN-04), etc.). El filtro `DomainExceptionFilter` de `requests/infrastructure/http/` los traduce a 422 o 403 con el formato estándar `{ statusCode, message, error }` y el mensaje exacto de la spec.
+
+### Autenticación y sesión (JWT con refresh token)
+
+| Pieza | Decisión |
+|---|---|
+| Access token | JWT firmado con `JWT_SECRET`, dura 15 minutos (`JWT_EXPIRES_IN=15m`). Va en el body del login y el frontend lo envía en `Authorization: Bearer`. |
+| Refresh token | JWT firmado con un secreto distinto (`JWT_REFRESH_SECRET`), con duración `JWT_REFRESH_EXPIRES_IN` (por ejemplo `7d`). En el MVP **no se guarda en la base de datos**. |
+| `POST /auth/login` | Devuelve `{ accessToken, user }` y crea la cookie del refresh token. |
+| `POST /auth/refresh` | Lee la cookie, verifica el refresh token y devuelve un nuevo access token. |
+| `POST /auth/logout` | Borra la cookie. |
+| Cookie | `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth`. Se lee con `cookie-parser` (dependencia aprobada por el equipo), registrado en `main.ts`. |
+
+**Por qué el `Path` de la cookie es `/api/auth` si la ruta de la API es `/auth`:** el frontend siempre llama a `/api/...` en su propio dominio, y la petición se reenvía a esta API sin el prefijo: en producción, con un rewrite del proyecto del frontend en Vercel, y en local, con el proxy de Vite. El navegador solo ve `/api/auth/...`, así que la cookie se limita a ese camino. De esta forma solo viaja en las llamadas de login, refresh y logout, y no en el resto de peticiones. Como para el navegador todo es del mismo origen, `SameSite=Strict` no bloquea la cookie.
+
+**Límite aceptado del MVP:** como el refresh token no se guarda, el logout borra la cookie, pero no puede invalidar un token ya emitido antes de que venza. Si hiciera falta revocar sesiones, se guardaría el refresh token (o su hash) en la base de datos.
 
 ## 3. Por qué esta arquitectura
 
@@ -204,13 +221,13 @@ providers: [
 | **Simplicidad operativa** | Un solo despliegue, un solo log y una sola base de datos. Menos cosas que pueden fallar en la semana de entrega. |
 | **Es lo natural en NestJS** | El framework está diseñado alrededor de módulos e inyección de dependencias, que es justo lo que necesitan los puertos (tokens de inyección). La estructura general sigue una referencia conocida (`modules/`, `common/`, `config/`). |
 | **Se puede explicar** | Cada estilo tiene una regla simple: en los módulos por capas, "cada capa tiene una sola responsabilidad"; en `requests`, "el dominio no conoce a nadie y todo lo externo entra por un puerto". |
-| **JWT sin estado** | El servidor no guarda sesiones, lo que encaja con Vercel y permite escalar con más instancias. |
+| **JWT sin estado** | El servidor no guarda sesiones: ni el access token (15 min) ni el refresh token (en cookie `HttpOnly`) se guardan en la base de datos. Encaja con Vercel y permite escalar con más instancias (ver "Autenticación y sesión"). |
 
 ## 4. Alternativas consideradas
 
 | Alternativa | Por qué la descartamos |
 |---|---|
-| **Microservicios** | Varios despliegues, comunicación por red y transacciones distribuidas para aprobar y descontar el saldo. Es demasiada complejidad para 3 personas y 2 semanas, sin un beneficio real a esta escala. |
+| **Microservicios** | Varios despliegues, comunicación por red y transacciones distribuidas para aprobar y descontar el saldo. Es demasiada complejidad para 2 personas y 2 semanas, sin un beneficio real a esta escala. |
 | **Hexagonal en todos los módulos** | En los módulos CRUD (empleados, áreas, saldos, notificaciones) los puertos y adaptadores duplicarían archivos sin proteger ninguna regla importante. Lo aplicamos solo en `requests`. |
 | **Solo capas en todos los módulos** | Era la opción inicial. Funciona, pero en `requests` las reglas quedarían mezcladas con el acceso a datos de Prisma dentro del servicio, y los tests necesitarían simular repositorios para probar cada regla. |
 | **Monolito sin módulos** | Rápido al inicio, pero mezcla responsabilidades, genera conflictos de merge entre los dos full stack y es difícil de testear. |
